@@ -94,18 +94,28 @@ def _get_cuda_module():
 
         # Pin TORCH_CUDA_ARCH_LIST to match the -arch cflag below (keep both
         # in lockstep when retargeting) to silence PyTorch's "all archs" warning.
+        # Auto-detect the GPU architecture (e.g. RTX 5060 = sm_120, V100 = sm_70).
+        # Override with BIGUS_CUDA_ARCH=86 (etc.) if needed.
         import os
-        os.environ.setdefault('TORCH_CUDA_ARCH_LIST', '7.0')
+        arch = os.environ.get('BIGUS_CUDA_ARCH')
+        if not arch:
+            major, minor = torch.cuda.get_device_capability()
+            arch = f"{major}{minor}"
+        os.environ.setdefault('TORCH_CUDA_ARCH_LIST', f"{arch[:-1]}.{arch[-1]}")
 
-        print(f"[CUDA] Compiling Signed BIG-R kernel from {cuda_source}")
+        # CUDA 13 + MSVC needs the standard-conforming preprocessor on Windows.
+        win_flags = ['-Xcompiler', '/Zc:preprocessor'] if os.name == 'nt' else []
+
+        print(f"[CUDA] Compiling Signed BIG-R kernel from {cuda_source} for sm_{arch}")
         print("[CUDA] First compilation takes 1-2 minutes, subsequent loads are instant")
 
         _gaussian_splatting_cuda = load(
-            name='gaussian_splatting_cuda',
+            name=f'gaussian_splatting_cuda_sm{arch}',
             sources=[str(cuda_source)],
             extra_cuda_cflags=[
                 '-O3',
-                '-arch=sm_70',  # Tesla V100
+                f'-arch=sm_{arch}',
+                *win_flags,
                 '--use_fast_math',
                 '--expt-relaxed-constexpr',
             ],

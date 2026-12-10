@@ -1,0 +1,11 @@
+ninja
+numpy
+scipy
+scikit-image
+Pillow
+matplotlib
+tqdm
+imageio[ffmpeg]
+opencv-python
+nibabel
+setuptools
