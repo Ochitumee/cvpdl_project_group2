@@ -7,6 +7,11 @@ Output layout (what BIGUS expects, plus extras for our extensions):
       poses.txt             "id + 16 row-major entries" probe-to-world 4x4
       mask.png              fan mask (pixels that contain ultrasound data)
       meta.json             sweep parameters, spacing, source files     [extra]
+      labels_vis/0000.png   color overlay for viewing (only with --vis) [extra]
+                            class 1 = red, class 2 = green on the ultrasound
+
+Label PNGs store class numbers 0/1/2, so they look black in an image viewer;
+use --vis (or labels_vis/) to look at them. BIGUS itself only reads images/.
 
 World coordinates = voxel indices of the volume resampled to isotropic
 `--spacing` mm, so 1 world unit == 1 pixel == `spacing` mm (BIGUS renders
@@ -69,6 +74,18 @@ def sample(vol, P, W, H, order):
     return out.reshape(H, W)
 
 
+LABEL_COLORS = {1: (255, 60, 60), 2: (60, 255, 60)}   # class 1 red, class 2 green
+
+
+def overlay(gray_u8, lab, alpha=0.6):
+    """Grayscale slice (H, W) uint8 + label (H, W) -> RGB uint8 with colored classes."""
+    rgb = np.repeat(gray_u8[..., None], 3, axis=2).astype(np.float32)
+    for cls, color in LABEL_COLORS.items():
+        m = lab == cls
+        rgb[m] = (1 - alpha) * rgb[m] + alpha * np.array(color, np.float32)
+    return rgb.astype(np.uint8)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--us", required=True)
@@ -78,7 +95,11 @@ def main():
     ap.add_argument("--n", type=int, default=180, help="number of slices")
     ap.add_argument("--angle_range", type=float, default=180.0)
     ap.add_argument("--spacing", type=float, default=0.5, help="isotropic mm per pixel")
+    ap.add_argument("--vis", action="store_true",
+                    help="also save color label overlays to labels_vis/ (needs --label)")
     a = ap.parse_args()
+    if a.vis and not a.label:
+        ap.error("--vis needs --label")
 
     vol, sp = load_iso(a.us, a.spacing, order=1)
     vmax = np.percentile(vol[vol > 0], 99.5) if (vol > 0).any() else 1.0
@@ -88,14 +109,20 @@ def main():
     os.makedirs(f"{a.out}/images", exist_ok=True)
     if lab is not None:
         os.makedirs(f"{a.out}/labels", exist_ok=True)
+    if a.vis:
+        os.makedirs(f"{a.out}/labels_vis", exist_ok=True)
     valid = np.zeros((H, W), np.int32)
     with open(f"{a.out}/poses.txt", "w") as f:
         for i, P in enumerate(poses):
             im = sample(vol, P, W, H, order=1)
             valid += im > 0
-            Image.fromarray(np.clip(im / vmax * 255, 0, 255).astype(np.uint8)).save(f"{a.out}/images/{i:04d}.png")
+            im_u8 = np.clip(im / vmax * 255, 0, 255).astype(np.uint8)
+            Image.fromarray(im_u8).save(f"{a.out}/images/{i:04d}.png")
             if lab is not None:
-                Image.fromarray(sample(lab, P, W, H, order=0).astype(np.uint8)).save(f"{a.out}/labels/{i:04d}.png")
+                lab_sl = sample(lab, P, W, H, order=0).astype(np.uint8)
+                Image.fromarray(lab_sl).save(f"{a.out}/labels/{i:04d}.png")
+                if a.vis:
+                    Image.fromarray(overlay(im_u8, lab_sl)).save(f"{a.out}/labels_vis/{i:04d}.png")
             f.write(f"{i} " + " ".join(f"{x:.6f}" for x in P.reshape(-1)) + "\n")
 
     mask = valid >= max(1, int(0.05 * len(poses)))   # pixel holds data in >=5% of slices
