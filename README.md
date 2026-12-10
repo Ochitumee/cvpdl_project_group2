@@ -1,1 +1,30 @@
 # cvpdl_project_group2
+
+NTU Computer Vision Practice with Deep Learning, final project.
+
+**Goal:** sparse-view 3D reconstruction of the mitral valve from 2D ultrasound slices with 3D Gaussian Splatting. The base paper is **BIGUS** (MICCAI 2026); the data is 3D TEE from the **MVAA** MICCAI 2026 challenge (Task 2).
+Background, options and plan: [docs/brainstorm.md](docs/brainstorm.md).
+
+## Layout
+| Path | What |
+|---|---|
+| `bigus/` | BIGUS code (MIT, © Abdelaziz et al.), imported unmodified in commit `2c715d6`; our fixes on top (see `git diff 2c715d6 -- bigus/`) |
+| `tools/` | Our code: TEE→BIGUS converter, kernel smoke test |
+| `docs/` | Brainstorm / plan, setup notes |
+| `run_bigus.bat` | Windows launcher (loads MSVC for the CUDA JIT build, uses `.venv`) |
+| `data/`, `output/` | Local only (git-ignored): generated slice datasets, training runs |
+
+## Quick start (Windows, RTX 50-series)
+See [docs/SETUP_WINDOWS.md](docs/SETUP_WINDOWS.md). In short:
+```powershell
+uv venv --python 3.12 .venv
+uv pip install --python .venv\Scripts\python.exe torch torchvision --index-url https://download.pytorch.org/whl/cu130
+uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+.\run_bigus.bat tools\smoke_test_kernel.py
+.venv\Scripts\python.exe tools\tee_to_bigus.py --us <mvaa>\t2_tee\train\train_065-US.nii.gz --label <mvaa>\t2_tee\train\train_065-label.nii.gz --out data\TEE_065_rot
+.\run_bigus.bat bigus\main.py --mode train --data_dir data/TEE_065_rot --epochs 60 --init_pcd_size 262144 --run_name tee065_rot_e60
+```
+
+## Credits
+- BIGUS: Abdelaziz, Ismail, Mourad, Badran, Torki. *BIGUS: Beam Integrated Gaussian Scattering for Continuous Ultrasound View Synthesis*, MICCAI 2026. https://github.com/YoussifKhaled/BIGUS (MIT; see `bigus/LICENSE`).
+- MVAA: MICCAI 2026 Mitral Valve Multimodal Anatomical Analysis Challenge (data not redistributed here).

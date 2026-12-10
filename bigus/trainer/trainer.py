@@ -329,7 +329,10 @@ class GaussianTrainer:
                 in_densify_window = current_epoch <= getattr(self.cfg, 'densify_until_epoch', 80)
                 in_prune_window = current_epoch <= getattr(self.cfg, 'prune_until_epoch', 120)
 
-                if densify_epoch and (in_densify_window or in_prune_window):
+                # Never densify after the final epoch: the new Gaussians would be
+                # untrained when the final evaluation renders (hurts short runs).
+                is_last_epoch = current_epoch == self.cfg.epochs
+                if densify_epoch and (in_densify_window or in_prune_window) and not is_last_epoch:
                     print(f"  EA-D densification at epoch {current_epoch}...")
                     scene_extent = self.renderer.GM.get_scene_extent()
                     densify_stats = self.renderer.GM.densify_and_prune(
