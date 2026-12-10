@@ -17,7 +17,8 @@ from utils.data_io import read_poses
 
 
 def create_slices(frames_path, poses=None, train_ratio=0.8, random_seed=42,
-                  slice_mode='all', pose_jitter_deg=5.0):
+                  slice_mode='all', pose_jitter_deg=5.0,
+                  split='random', n_train_views=0):
     """Build train/eval Slice sets from a directory of slice images.
 
     Args:
@@ -30,6 +31,9 @@ def create_slices(frames_path, poses=None, train_ratio=0.8, random_seed=42,
             'every_other' — keep every other slice (50% density);
             'jitter'      — every_other + random pose jitter.
         pose_jitter_deg: max jitter angle in degrees ('jitter' mode only).
+        split: 'random' (train_ratio random split) or 'even' (n_train_views
+            evenly spaced slices in file order for training, the rest for eval).
+        n_train_views: number of training slices for split='even'.
 
     Returns:
         (train_slices, eval_slices): two lists of Slice objects;
@@ -54,6 +58,20 @@ def create_slices(frames_path, poses=None, train_ratio=0.8, random_seed=42,
     if slice_mode == 'jitter' and poses is not None:
         slices = _apply_pose_jitter(slices, pose_jitter_deg, random_seed)
         print(f"Applied ±{pose_jitter_deg}° pose jitter to {len(slices)} slices.")
+
+    # ── Evenly spaced sparse-view partition ──
+    if split == 'even':
+        n = len(slices)
+        if not 0 < n_train_views <= n:
+            raise ValueError(f"split='even' needs 0 < n_train_views <= {n}, got {n_train_views}")
+        train_idx = set(np.round(np.linspace(0, n, n_train_views, endpoint=False)).astype(int).tolist())
+        train_slices = [s for i, s in enumerate(slices) if i in train_idx]
+        eval_slices = [s for i, s in enumerate(slices) if i not in train_idx]
+        print(f"Even split: {len(train_slices)} training views (every ~{n / n_train_views:.1f} slices), "
+              f"{len(eval_slices)} held-out.")
+        return train_slices, eval_slices
+    if split != 'random':
+        raise ValueError(f"unknown split '{split}'")
 
     # ── Reproducible train/eval partition ──
     np.random.seed(random_seed)

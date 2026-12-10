@@ -19,6 +19,7 @@ We build on **BIGUS** (MICCAI 2026), a 3D Gaussian Splatting method made for ult
 | 2026-12-10 | Built the TEE → BIGUS converter | 3D TEE volume → posed 2D slices + leaflet label slices (§3) |
 | 2026-12-10 | Exp 1–3 on case 065 | Found and fixed a last-epoch densification bug. Held-out 35.2 dB PSNR (§4) |
 | 2026-12-10 | Added `--vis` label overlays to the converter | Leaflet labels can be inspected and shown on slides |
+| 2026-12-10 | Exp 4: sparse-view study (N = 6…90 views) vs non-learned baselines | The angular blend beats BIGUS in PSNR/SSIM at every N; BIGUS wins on speckle realism (BFS) from N = 18 on (§4, Exp 4) |
 
 ---
 
@@ -88,15 +89,55 @@ Total wall time including the final rendering and video: about 3.5 min (30 epoch
 1. BIGUS works on cardiac 3D TEE data, not just the datasets in the paper, and trains in a few minutes on an 8 GB laptop GPU.
 2. **Caveat:** with 180 slices over 180°, every held-out slice is about 1° from a training slice, so these results are an *easy* setting (dense views). They show the pipeline works, not that sparse-view reconstruction works.
 
+### Exp 4: sparse-view study (2026-12-10)
+**Question:** how many 2D slices does BIGUS need, and does a 3D Gaussian model beat simply interpolating between the slices we have?
+
+**Setup**
+- **Data:** case 065, rotational sweep of 180 slices over 180° (`data/TEE_065_rot`, regenerated from `MVAA_Data/`).
+- **Training views:** N ∈ {6, 12, 18, 36, 90}, evenly spaced (30°, 15°, 10°, 5°, 2° apart). Every other slice is held out (174 … 90 slices).
+- **Fair comparison:** every N gets **60 epochs × 144 steps** (`--steps_per_epoch 144`, i.e. the same updates as Exp 2) and the **same initial Gaussian budget** of 262k (`--perframe_points = 262144 / N`).
+- **Metrics:** held-out slices only. PSNR (in the fan mask) and SSIM are averaged per slice; BFS is pooled over held-out slices. All use BIGUS's metric code.
+- **Baselines** (`tools/angular_baseline.py`, no learning): *angular blend* mixes the same pixel from the two nearest training angles, weighted by angle; *nearest view* copies the closest training slice. Both exploit that every plane of a rotational sweep contains the rotation axis.
+- **Code:** `bigus` options `--split even --n_train_views N --steps_per_epoch S`, sweep script `tools/sparse_view_sweep.py`. Raw numbers: [figures/sparse_results_065.csv](figures/sparse_results_065.csv). About 4.5 min training per N.
+
+**Results (held-out slices)**
+
+| N views | spacing | BIGUS PSNR / SSIM / BFS | Angular blend PSNR / SSIM / BFS | Nearest view PSNR / SSIM / BFS |
+|---|---|---|---|---|
+| 6 | 30° | 15.29 / 0.589 / 0.589 | **21.68 / 0.701** / 0.815 | 20.60 / 0.702 / 0.924 |
+| 12 | 15° | 20.30 / 0.728 / 0.805 | **25.47 / 0.812** / 0.858 | 23.99 / 0.797 / 0.927 |
+| 18 | 10° | 23.49 / 0.802 / 0.883 | **28.03 / 0.868** / 0.875 | 26.12 / 0.847 / 0.931 |
+| 36 | 5° | 29.73 / 0.900 / 0.928 | **32.84 / 0.938** / 0.906 | 29.89 / 0.919 / 0.933 |
+| 90 | 2° | 36.83 / 0.975 / 0.929 | **40.17 / 0.983** / 0.926 | 32.50 / 0.954 / 0.935 |
+
+![sparse-view curves](figures/sparse_view_curves_065.png)
+
+| N = 12 (15° apart) | N = 36 (5° apart) |
+|---|---|
+| ![N12](figures/sparse_compare_065_N012.png) | ![N36](figures/sparse_compare_065_N036.png) |
+
+*Held-out slice farthest from any training view: ground truth | BIGUS | angular blend | nearest view.*
+
+**Findings**
+1. **All methods improve steadily with more views.** BIGUS gains the most: +21.5 dB from 6 to 90 views, against +18.5 dB for the blend.
+2. **In this setting, the angular blend beats BIGUS in PSNR/SSIM at every N** (by 3.1–6.4 dB). This is a strong baseline here, because the rotational sweep is ideal for it: every plane shares the rotation axis, so each pixel has two real measurements on the same circle.
+3. **BIGUS keeps realistic speckle.** From N = 18 on, its BFS is higher than the blend's (0.928 vs 0.906 at N = 36). The blend averages two images, so it looks smooth and blurry, which PSNR rewards. Nearest view has the best BFS trivially, because it shows a real (but wrong-angle) image.
+4. **Where BIGUS fails:** at the outer edge of the slice (far from the axis), where neighboring training planes are farthest apart, it shows grainy noise. With very few views (N = 6) it does not have enough data to fit the 3D field (15.3 dB).
+5. **Limits of this test:** only one case, 60 epochs (the paper uses 250), and held-out planes from the *same* rotational family, which favors the 2D baselines.
+
+**What it means for the project.** A 2D blend can only produce planes of the same sweep family. A 3D model can render **any** plane, e.g. a perpendicular cut or an oblique plane a surgeon might want. The fair test of 3D reconstruction is therefore: train on the sparse rotational sweep, then **evaluate on planes outside the sweep**, compared against a 3D interpolation baseline (scatter the training slices into a volume, interpolate, reslice).
+
 ---
 
 ## 5. Next experiments (planned)
-- [ ] **Sparse-view study:** train on N = 8 / 16 / 32 / 64 evenly spaced angles, evaluate on all the others. Plot PSNR/SSIM/BFS against N. Needs a custom train/eval split instead of the random 80/20.
-- [ ] **Baseline for sparse views:** classic interpolation between the nearest training slices, so we have a non-learned reference.
+- [x] **Sparse-view study** (Exp 4).
+- [x] **Baseline for sparse views:** angular blend + nearest view (Exp 4).
+- [ ] **Novel-plane test:** train on N rotational views, evaluate on planes *not* in the sweep (parallel/perpendicular/oblique), against a 3D volume-interpolation baseline. This is where a 3D model should win.
+- [ ] Longer training (e.g. 150–250 epochs) at N = 12–36, to check whether BIGUS closes the gap.
 - [ ] **Our innovation: semantic Gaussians.** Add a per-Gaussian leaflet-class value and render label maps. Then compute 3D leaflet Dice against the MVAA label volume.
 - [ ] More cases than 065 (e.g. 5–10 volumes) for mean ± std.
 - [ ] (Optional) Reproduce a BIGUS paper row on BITE after downloading it manually.
 
 ## 6. Housekeeping
-- **The MVAA data must live somewhere durable.** Unzip `MVAA_Data.zip` to e.g. `final_project/MVAA_Data/`, outside the repo. Exps 1–3 read case 065 from a temporary folder.
+- MVAA TEE data is extracted to `final_project/MVAA_Data/` (outside the repo). Exps 1–3 read case 065 from a temporary copy; Exp 4 onwards uses `MVAA_Data/`.
 - `output/` and `data/` are git-ignored. Keep figures for slides in `docs/figures/`.

@@ -126,6 +126,17 @@ class GeneralParams(ParamGroup):
         self.slice_mode = "all"
         self.pose_jitter_deg = 5.0      # Max jitter angle in degrees (jitter mode only)
 
+        # Train/eval split. "random": original 80/20 random split.
+        # "even": train on n_train_views evenly spaced slices (in file order),
+        # evaluate on all the others (sparse-view study).
+        self.split = "random"
+        self.n_train_views = 0
+        # Gradient steps per epoch. 0 = one pass over the training slices
+        # (original). >0 = cycle the shuffled training slices until this many
+        # steps, so runs with different slice counts get the same number of
+        # updates and the same epoch-based LR / densification schedule.
+        self.steps_per_epoch = 0
+
         # Cross-slice deduplication: removes redundant points from
         # overlapping slices while preserving intra-slice density.
         self.cross_slice_dedup = True
