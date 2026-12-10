@@ -1,0 +1,28 @@
+# BIGUS — runtime dependencies for the pip install path.
+#
+# Conda (environment.yml) is the recommended install — it pulls a
+# self-contained CUDA toolkit so the kernel JIT compiles on any host. If
+# you go the pip route you also need:
+#   * Python ≥ 3.9 (for argparse.BooleanOptionalAction)
+#   * A CUDA-matching torch wheel from https://pytorch.org/get-started/locally/
+#   * A system CUDA toolkit / nvcc whose version matches that wheel
+
+# ── Required ─────────────────────────────────────────────────────────────
+torch>=2.0
+torchvision>=0.15
+ninja                       # torch.utils.cpp_extension uses ninja for JIT
+numpy
+scipy                       # scipy.spatial.cKDTree, scipy.stats.wasserstein_distance
+scikit-image                # skimage.feature.corner_harris
+Pillow                      # PIL.Image (slice + mask I/O)
+matplotlib                  # triptych frames + save_render
+tqdm                        # training progress bar
+
+# ── Optional ─────────────────────────────────────────────────────────────
+# Load a previously saved init_pcd.ply (--usePrevPCD).
+open3d
+
+# MP4 output for final_evaluation/final_rendering.mp4 (otherwise falls
+# back to GIF via Pillow).
+imageio[ffmpeg]
+opencv-python
