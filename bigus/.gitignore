@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Conda / venv
+.conda/
+venv/
+.venv/
+
+# CUDA / PyTorch extension build cache
+*.cu.o
+*.cpp.o
+.torch_extensions/
+
+# Data and outputs (not shipped with BIGUS)
+data/
+output/
+*.pth
+*.ckpt
+init_pcd.ply
+*.mp4
+*.png
+
+# Environment / IDE
+.env
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db

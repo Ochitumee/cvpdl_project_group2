@@ -1,0 +1,42 @@
+# BIGUS conda environment — derived from the verified dev env (gsus) so
+# the JIT CUDA build doesn't depend on any system-installed CUDA toolkit.
+#
+#   conda env create -f environment.yml
+#   conda activate bigus
+#
+# Use the libmamba solver if your conda < 23.10:
+#   conda env create --solver=libmamba -f environment.yml
+
+name: bigus
+channels:
+  - pytorch
+  - nvidia
+  - conda-forge
+  - defaults
+
+dependencies:
+  - python=3.10
+
+  # Self-contained CUDA stack — these mean the kernel JIT compiles without
+  # any host CUDA install. Adjust the 12.1 pin to match your driver.
+  - pytorch-cuda=12.1
+  - cuda-nvcc=12.1
+  - cuda-toolkit=12.1
+  - ninja                 # required by torch.utils.cpp_extension for the JIT
+
+  - pytorch
+  - torchvision
+
+  # Direct BIGUS imports.
+  - numpy
+  - scipy
+  - scikit-image
+  - pillow
+  - matplotlib
+  - tqdm
+
+  - pip
+  - pip:
+      - open3d
+      - imageio[ffmpeg]
+      - opencv-python

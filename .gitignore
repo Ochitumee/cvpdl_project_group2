@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ── Project-specific ──
+# Datasets, generated slices, training outputs and checkpoints stay local.
+data/
+output/
+*.nii
+*.nii.gz
+*.zip
+*.pth
+*.ply
+*.mp4
