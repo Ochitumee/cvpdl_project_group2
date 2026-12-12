@@ -3,12 +3,12 @@
 NTU Computer Vision Practice with Deep Learning, final project.
 
 **Goal:** sparse-view 3D reconstruction of the mitral valve from 2D ultrasound slices with 3D Gaussian Splatting. The base paper is **BIGUS** (MICCAI 2026); the data is 3D TEE from the **MVAA** MICCAI 2026 challenge (Task 2).
-Background, options and plan: [docs/brainstorm.md](docs/brainstorm.md).
+Background, options and plan: [docs/brainstorm.md](docs/brainstorm.md). What we did and all results: [docs/experiment.md](docs/experiment.md). Setup and run: [docs/SETUP_WINDOWS.md](docs/SETUP_WINDOWS.md).
 
 ## Layout
 | Path | What |
 |---|---|
-| `bigus/` | BIGUS code (MIT, © Abdelaziz et al.), imported unmodified in commit `77b9fd6`; our fixes on top (see `git diff 77b9fd6 -- bigus/`) |
+| `bigus/` | BIGUS code (MIT, © Abdelaziz et al.), imported unmodified in commit `2c715d6`; our fixes on top (see `git diff 2c715d6 -- bigus/`) |
 | `tools/` | Our code: TEE→BIGUS converter, kernel smoke test |
 | `docs/` | Brainstorm / plan, setup notes |
 | `run_bigus.bat` | Windows launcher (loads MSVC for the CUDA JIT build, uses `.venv`) |

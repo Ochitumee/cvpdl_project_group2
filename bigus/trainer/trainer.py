@@ -115,7 +115,9 @@ class GaussianTrainer:
                 train_ratio=0.8, 
                 random_seed=self.cfg.seed,
                 slice_mode=self.cfg.slice_mode,
-                pose_jitter_deg=self.cfg.pose_jitter_deg
+                pose_jitter_deg=self.cfg.pose_jitter_deg,
+                split=self.cfg.split,
+                n_train_views=self.cfg.n_train_views,
             )
             print(f"Training on {len(self.slices)} slices, evaluating on {len(self.eval_slices)} slices.")
         
@@ -191,10 +193,21 @@ class GaussianTrainer:
             
             epoch_loss = 0.0
             epoch_psnr = 0.0
-            n_slices = len(self.slices)
-            
+
+            # Optionally cycle the (shuffled) slices to a fixed number of steps,
+            # so sparse-view runs get as many updates per epoch as dense ones.
+            epoch_slices = self.slices
+            steps = getattr(self.cfg, 'steps_per_epoch', 0)
+            if steps and steps > len(self.slices):
+                reps = -(-steps // len(self.slices))  # ceil
+                epoch_slices = []
+                for r in range(reps):
+                    epoch_slices += shuffle_slices(self.slices, seed=self.cfg.seed + epoch * 1000 + r)
+                epoch_slices = epoch_slices[:steps]
+            n_slices = len(epoch_slices)
+
             iter_bar = tqdm.tqdm(
-                self.slices, 
+                epoch_slices,
                 desc="Training slices"
             )
             
@@ -458,6 +471,8 @@ class GaussianTrainer:
             random_seed=self.cfg.seed,
             slice_mode=self.cfg.slice_mode,
             pose_jitter_deg=self.cfg.pose_jitter_deg,
+            split=self.cfg.split,
+            n_train_views=self.cfg.n_train_views,
         )
 
         if not self.eval_slices:
