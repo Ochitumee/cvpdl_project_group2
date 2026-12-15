@@ -1,0 +1,272 @@
+[
+ {
+  "exam": "exam_db46c47fa1efeb4a",
+  "volume": "recording_49e91cd472d0051d",
+  "mesh": "recording_df6e772a418749b4",
+  "frames": 31,
+  "dt": 0.0277,
+  "mb": 372,
+  "group": "tune"
+ },
+ {
+  "exam": "exam_5bed28e510bd10f0",
+  "volume": "recording_096b622cc35c6401",
+  "mesh": "recording_fed6435d46abf848",
+  "frames": 35,
+  "dt": 0.0184,
+  "mb": 417,
+  "group": "test"
+ },
+ {
+  "exam": "exam_e5a6d66f08c54361",
+  "volume": "recording_91212f289d6b8b5d",
+  "mesh": "recording_b0b5f00fb62cc71c",
+  "frames": 22,
+  "dt": 0.0334,
+  "mb": 422,
+  "group": "test"
+ },
+ {
+  "exam": "exam_6f1c297497ffc9e9",
+  "volume": "recording_9f9fb19d91bb190d",
+  "mesh": "recording_f8aecc19372ab7dc",
+  "frames": 28,
+  "dt": 0.0318,
+  "mb": 424,
+  "group": "tune"
+ },
+ {
+  "exam": "exam_dddb6f0e5c2e0785",
+  "volume": "recording_cff7e3da2fffb117",
+  "mesh": "recording_1ea1f6b27e0ff8f5",
+  "frames": 28,
+  "dt": 0.0281,
+  "mb": 431,
+  "group": "test"
+ },
+ {
+  "exam": "exam_f013d435dd0e9345",
+  "volume": "recording_ea19efcf6c9791d9",
+  "mesh": "recording_7868df73f941cc19",
+  "frames": 20,
+  "dt": 0.0323,
+  "mb": 505,
+  "group": "tune"
+ },
+ {
+  "exam": "exam_c0f86d9040f364d6",
+  "volume": "recording_4b5d9e03bf186f1d",
+  "mesh": "recording_fbe07d9ceb54eb1b",
+  "frames": 23,
+  "dt": 0.0297,
+  "mb": 507,
+  "group": "test"
+ },
+ {
+  "exam": "exam_41718d76eb3342fe",
+  "volume": "recording_cb99e774fb811193",
+  "mesh": "recording_66fb2757ab89169d",
+  "frames": 26,
+  "dt": 0.0255,
+  "mb": 509,
+  "group": "tune"
+ },
+ {
+  "exam": "exam_5c2a1781028def2d",
+  "volume": "recording_c1464c536e385e33",
+  "mesh": "recording_0ce2ee2ced477165",
+  "frames": 29,
+  "dt": 0.0334,
+  "mb": 514,
+  "group": "test"
+ },
+ {
+  "exam": "exam_9225ee4e9ee224d6",
+  "volume": "recording_1d1a2b31adc66915",
+  "mesh": "recording_d0e0a0f980a23f81",
+  "frames": 25,
+  "dt": 0.0269,
+  "mb": 522,
+  "group": "test"
+ },
+ {
+  "exam": "exam_86b28a3a61b661bf",
+  "volume": "recording_c18ed9922a0d9827",
+  "mesh": "recording_5a701b4bcc852629",
+  "frames": 22,
+  "dt": 0.0355,
+  "mb": 546,
+  "group": "tune"
+ },
+ {
+  "exam": "exam_c18833baf4d45905",
+  "volume": "recording_c057019b37d01727",
+  "mesh": "recording_935bac6d9dd4db08",
+  "frames": 25,
+  "dt": 0.0336,
+  "mb": 552,
+  "group": "test"
+ },
+ {
+  "exam": "exam_fafde01e8f72c6ad",
+  "volume": "recording_fbd737fcb7524c8e",
+  "mesh": "recording_bc7ee531354b08a3",
+  "frames": 28,
+  "dt": 0.0269,
+  "mb": 558,
+  "group": "test"
+ },
+ {
+  "exam": "exam_78e6ec41efa6931f",
+  "volume": "recording_277178e83b24abb0",
+  "mesh": "recording_ee0e229114bfa712",
+  "frames": 26,
+  "dt": 0.0359,
+  "mb": 564,
+  "group": "test"
+ },
+ {
+  "exam": "exam_aecc314dfd14ee33",
+  "volume": "recording_df95d106e96bbbf9",
+  "mesh": "recording_b68deb51a1910890",
+  "frames": 25,
+  "dt": 0.0337,
+  "mb": 574,
+  "group": "test"
+ },
+ {
+  "exam": "exam_db65e13f33d46e4e",
+  "volume": "recording_45aaf7f8901ddd6f",
+  "mesh": "recording_3262f9c0e7be1740",
+  "frames": 24,
+  "dt": 0.0355,
+  "mb": 574,
+  "group": "test"
+ },
+ {
+  "exam": "exam_f4319dcf8ff5dbf1",
+  "volume": "recording_8c6ebb65ce277dbd",
+  "mesh": "recording_432d0b27e6f9a270",
+  "frames": 25,
+  "dt": 0.0318,
+  "mb": 586,
+  "group": "test"
+ },
+ {
+  "exam": "exam_159b3c8e3d95bc5e",
+  "volume": "recording_2c9a6e670a4409ce",
+  "mesh": "recording_c82fa2e6abac0600",
+  "frames": 23,
+  "dt": 0.0334,
+  "mb": 590,
+  "group": "tune"
+ },
+ {
+  "exam": "exam_372ca79864570b6f",
+  "volume": "recording_63fb77d8a9e06dcd",
+  "mesh": "recording_11acab6c3e8192d0",
+  "frames": 24,
+  "dt": 0.0355,
+  "mb": 590,
+  "group": "tune"
+ },
+ {
+  "exam": "exam_dda6544731546c52",
+  "volume": "recording_517dcb57a75fde2d",
+  "mesh": "recording_8f1597775d9a7903",
+  "frames": 23,
+  "dt": 0.0323,
+  "mb": 597,
+  "group": "test"
+ },
+ {
+  "exam": "exam_0068f33be3ce3c27",
+  "volume": "recording_605d040ea4669ae7",
+  "mesh": "recording_d19a6676f2e44417",
+  "frames": 26,
+  "dt": 0.0355,
+  "mb": 598,
+  "group": "test"
+ },
+ {
+  "exam": "exam_f9fe0b5d6ff5fb3f",
+  "volume": "recording_ac7563be29587c36",
+  "mesh": "recording_ca6bb3a57267f5d0",
+  "frames": 21,
+  "dt": 0.0334,
+  "mb": 603,
+  "group": "test"
+ },
+ {
+  "exam": "exam_e0330e19066ed745",
+  "volume": "recording_203db11a47d40c50",
+  "mesh": "recording_d36955bee6ae79a3",
+  "frames": 24,
+  "dt": 0.0355,
+  "mb": 605,
+  "group": "test"
+ },
+ {
+  "exam": "exam_dda885e0399f96b2",
+  "volume": "recording_1639269bd25ef513",
+  "mesh": "recording_69902915f08ab529",
+  "frames": 23,
+  "dt": 0.0334,
+  "mb": 606,
+  "group": "test"
+ },
+ {
+  "exam": "exam_da2d9b620bf1b281",
+  "volume": "recording_1cdbbd694f670afb",
+  "mesh": "recording_369506a576464b69",
+  "frames": 26,
+  "dt": 0.0318,
+  "mb": 608,
+  "group": "test"
+ },
+ {
+  "exam": "exam_53c4848e8d0c30c8",
+  "volume": "recording_0e330f873517aea1",
+  "mesh": "recording_ad224f42a700c87f",
+  "frames": 21,
+  "dt": 0.0334,
+  "mb": 614,
+  "group": "test"
+ },
+ {
+  "exam": "exam_d22392be02b57fd0",
+  "volume": "recording_3ea07581ebc52a98",
+  "mesh": "recording_4c8321a161c5a0a3",
+  "frames": 23,
+  "dt": 0.0355,
+  "mb": 623,
+  "group": "tune"
+ },
+ {
+  "exam": "exam_92b9222ec2303d70",
+  "volume": "recording_5e02ffa32c7cb4c1",
+  "mesh": "recording_eee55e9521eca649",
+  "frames": 25,
+  "dt": 0.0334,
+  "mb": 631,
+  "group": "test"
+ },
+ {
+  "exam": "exam_a2e547e7f5b336b7",
+  "volume": "recording_bba6b3ddbb53ec7a",
+  "mesh": "recording_183ef7fb03bf0dde",
+  "frames": 25,
+  "dt": 0.0334,
+  "mb": 634,
+  "group": "test"
+ },
+ {
+  "exam": "exam_170e3cd8e70c30e1",
+  "volume": "recording_46b8ee307c556a67",
+  "mesh": "recording_93d8d205614705cc",
+  "frames": 25,
+  "dt": 0.0242,
+  "mb": 638,
+  "group": "tune"
+ }
+]

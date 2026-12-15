@@ -24,6 +24,7 @@ We then extend it to **4D**: a beating left ventricle from the **EchoXFlow** 3D+
 | 2026-12-13 | Exp 5: 4D feasibility check on EchoXFlow | 26 aligned 3D frames of one heartbeat with LV mesh, EF 56%; BIGUS fits a frame (33.3 dB) (§4, Exp 5) |
 | 2026-12-15 | Exp 6: 4D BIGUS on a full heartbeat | Beating 3D chamber video; warm start +2 dB at equal steps; volume error 4.7 ml vs 7.3 ml for linear timing (§4, Exp 6) |
 | 2026-12-15 | Exp 7: two new patients, settings frozen | Works on all 3; overall volume error about equal to linear timing (3.9 vs 4.2, 5.2 vs 5.3 ml): better while filling, late at the start of the squeeze (§4, Exp 7) |
+| 2026-12-15 | Exp 8: 33 patients, tuned on 12, tested once on 21 | Volume error 3.95% of stroke volume vs 6.30% (typical heartbeat) and 7.44% (straight line); better in 18 and 19 of 21 (§4, Exp 8) |
 
 ---
 
@@ -253,13 +254,72 @@ The pattern holds in all three: blending wins PSNR and SSIM, our Gaussians win s
 ![three patients](figures/4d_three_patients.png)
 
 **Takeaways**
-- **The clear win on patient 1 does not carry over.** On the new patients ours and linear timing are practically equal overall (0.4 and 0.1 ml apart).
+- **The clear win on patient 1 does not carry over.** On the new patients ours and linear timing are practically equal overall (0.4 and 0.1 ml apart). Exp 8 fixes this by tuning on more patients.
 - **Learned timing helps while the heart fills** (better in 3 of 3 patients). It follows pauses that linear timing cannot, such as the plateau in patient 3.
 - **It starts the squeeze too late in 3 of 3 patients** (4-6 ml too much blood on average while squeezing). The raw tracks barely move in the first frames: small early motions are missed. This is the main thing to fix. Any fix needs testing on patients not used here.
 - Three patients are too few for a statistical claim.
 - EF (52.7% vs 52.5%, 53.3% vs 53.0%) comes from the two outlined frames, as in Exp 6.
 
 Videos: [patient 2](figures/4d_beating_heart_patient2.mp4), [patient 3](figures/4d_beating_heart_patient3.mp4)
+
+### Exp 8: 33 patients, tuned on 12, tested once on 21 (2026-12-15)
+**Why:** Exp 7 showed that settings from one patient do not generalize. Here we tune on many patients and test on others.
+
+**Patients** (`tools/pick_patients.py`, list in [patients.json](patients.json)): EchoXFlow exams with a linked LV mesh, 20-35 frames per beat, frame interval at most 0.036 s (77 eligible besides the three already used). We took the 30 smallest downloads (16.5 GB) and split them at random with a fixed seed.
+- **Tuning group: 12** = patients 1-3 from Exp 6-7 plus 9 new ones.
+- **Test group: 21** new ones, not looked at until the settings were locked. All 30 downloads converted; nobody was dropped.
+
+**Measure:** mean volume error on the frames that were not outlined, as % of stroke volume (blood pumped per beat), so small and large hearts count equally. The two outlined shapes are the same for every method; only the timing differs.
+
+**Baselines:** straight line in time, and a **typical heartbeat**: the average timing curve of the tuning patients. It uses no images, so it shows whether the learned motion adds anything.
+
+**Tuning** (leave-one-patient-out on the 12; 5 motion settings x timing settings)
+
+| | Error |
+|---|---|
+| Straight line | 7.29% |
+| Typical heartbeat | 5.62% |
+| Exp 6-7 timing rule, best motion setting (the Exp 6-7 setting itself: 8.14%) | 6.95% |
+| **Motion + typical heartbeat, tuned** | **3.93%** |
+
+What changed, and why it helped:
+1. **Track only from the fullest frame.** Averaging in the track from the squeezed frame made things worse.
+2. **Coarser motion grid** (16 instead of 10 voxels). Finer grids match the *images* better but track the *volume* worse, so image match alone is the wrong way to choose this setting.
+3. **Average the motion half-and-half with the typical heartbeat**, plus a small speed-up of the early squeeze (phase to the power 0.9).
+
+The settings, the typical heartbeat and the scoring plan were written to [locked_settings.json](locked_settings.json) before any test patient was processed.
+
+**Test result (21 patients, scored once)**
+
+| | Mean error [95% interval] | Median | Worst | In ml |
+|---|---|---|---|---|
+| Straight line in time | 7.44% [6.75, 8.15] | 7.29% | 11.1% | 4.9 |
+| Typical heartbeat (no images) | 6.30% [5.45, 7.20] | 5.99% | 11.2% | 4.2 |
+| Motion only (no typical heartbeat) | 5.44% [4.28, 7.00] | 4.16% | 16.8% | 3.4 |
+| **Ours: motion + typical heartbeat** | **3.95%** [3.27, 4.75] | **3.49%** | **9.4%** | **2.5** |
+
+- Main comparison, ours vs typical heartbeat: 2.3 points better, better in 18 of 21 patients (paired Wilcoxon p = 0.0005).
+- Ours vs straight line: better in 19 of 21 (p = 0.0001). Ours vs motion only: better in 15 of 21 (p = 0.002).
+- Motion only vs typical heartbeat: better on average but not significant (p = 0.14). **The gain comes from combining the two.**
+- Better in both parts of the beat: squeezing 3.2% vs 5.9% (typical heartbeat), filling 4.6% vs 6.7%. The late start of the squeeze from Exp 7 is mostly gone.
+- The test error (3.95%) matches the leave-one-out estimate (3.93%), so the tuning did not overfit.
+
+![errors](figures/4d_test_errors.png)
+![curves](figures/4d_test_curves.png)
+
+**Where it fails:** patients 5bed28e5 (9.4%, straight line 5.1%) and e5a6d66f (7.0%, straight line 5.0%). In both, the tracked motion alone is poor (16.8% and 11.2%); cause not checked.
+
+Video of the **median** test patient (9225ee4e, typical rather than best): [4d_beating_heart_test_patient.mp4](figures/4d_beating_heart_test_patient.mp4)
+Volume error 2.5 ml (straight line 4.7), EF 54.1% (reference 54.0%, from the outlined moments). Shape overlap improves only slightly: Dice 0.962 vs 0.959.
+
+**Limits**
+- Two moments (12 outlined slices) are still needed, and here the outlines and the choice of the most squeezed frame come from the reference mesh (scanner software). A person would have to do both.
+- EF still comes from the outlined moments, so it is not a prediction.
+- Reference EF in the test group is 40-64%. Hearts pumping much less are not covered, and the typical heartbeat may not fit them.
+- One dataset. Exams are assumed to be different patients (no patient IDs). The smallest files were chosen, which may favor some recording types.
+- Image quality was not re-scored here. In Exp 7, angular blending kept the higher PSNR on all three patients.
+
+**Reproduce:** `tools/pick_patients.py` -> copy of the list to `data/patients.json` -> `tools/fetch_patients.py` -> `tools/multi_patient.py --group tune --configs base: coarse:spacing=16 fine:spacing=7 blurry:s1=5,s2=2.5 sharp:s1=2,s2=1` -> `tools/tune_timing.py` -> `tools/multi_patient.py --group test --configs coarse:spacing=16` -> `tools/score_test.py` -> `tools/plot_test.py`. For a single patient, add `--locked docs/locked_settings.json` to `tools/beat_4d.py`.
 
 ---
 
@@ -270,7 +330,8 @@ Videos: [patient 2](figures/4d_beating_heart_patient2.mp4), [patient 3](figures/
 - [ ] Longer training (e.g. 150–250 epochs) at N = 12–36, to check whether BIGUS closes the gap.
 - [x] **4D extension with a beating chamber** (Exp 6).
 - [x] Two more EchoXFlow patients with frozen settings (Exp 7).
-- [ ] Fix the late start of the squeeze, then test on patients not used so far.
+- [x] Fix the late start of the squeeze, then test on patients not used so far (Exp 8).
+- [ ] Include weak hearts (low EF), and outlines drawn by a person.
 - [ ] **Semantic Gaussians on MVAA leaflets.** (Tried for the heart chamber in Exp 6, where it lost to outline blending.) Add a per-Gaussian leaflet-class value and render label maps. Then compute 3D leaflet Dice against the MVAA label volume.
 - [ ] More cases than 065 (e.g. 5–10 volumes) for mean ± std.
 - [ ] (Optional) Reproduce a BIGUS paper row on BITE after downloading it manually.

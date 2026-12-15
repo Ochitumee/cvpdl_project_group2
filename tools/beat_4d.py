@@ -6,10 +6,12 @@
    only (motion_field.py). Walls that leave the ultrasound cone cannot be tracked, so the amount of
    motion is underestimated, but its timing is usable: it gives the phase s(t), 0 = ED, 1 = ES.
 3. Chamber in frame t = blend of the two shapes (signed distance) with weight s(t).
-Comparison: the same two shapes, blended linearly in time (ED -> ES -> last frame = ED).
+With --locked (Exp 8) only the ED track is used, averaged with the typical heartbeat of the tuning
+patients. Comparison: the same two shapes, blended linearly in time (ED -> ES -> last frame = ED).
 EF comes from the two labeled shapes; what the model adds is every frame in between.
 
-  .\\run_bigus.bat tools\\beat_4d.py --data data/echo4d_8d864b48 --model output/4d_full --ed 0 --es 11
+  .\\run_bigus.bat tools\\beat_4d.py --data data/echo4d_8d864b48 --model output/4d_full --ed 0 --es 11 \
+      --locked docs/locked_settings.json
 """
 import argparse, csv, json, sys
 from argparse import ArgumentParser
@@ -20,26 +22,15 @@ sys.path.insert(0, str(ROOT / "bigus")); sys.path.insert(0, str(ROOT / "tools"))
 
 import numpy as np
 import torch
-from scipy.ndimage import distance_transform_edt as edt, gaussian_filter
-from skimage.measure import marching_cubes
 
 from arguments import GeneralParams
 from utils.gaussian_model import GaussianModel
 from utils.renderer import Renderer
 from utils.slice import Slice
-from mesh_tools import grid_at, mesh_volume, shape_blend
+from mesh_tools import grid_at, mesh_volume, sdf, shape_blend, surface
 from motion_field import fit_motion
 from tee_to_bigus import plane_poses, sample
 from train_4d import N_ALL, slice_frame
-
-
-def sdf(m):
-    return gaussian_filter((edt(m) - edt(~m)).astype(np.float32), 1.0)
-
-
-def surface(sd):
-    v, f, _, _ = marching_cubes(np.pad(sd, 2, constant_values=-5), 0.0)
-    return (v - 2).astype(np.float32), f.astype(int)
 
 
 def dice(a, b):
@@ -70,7 +61,11 @@ def main():
     ap.add_argument("--label_views", type=int, default=6)
     ap.add_argument("--views", type=int, default=36)
     ap.add_argument("--spacing", type=float, default=10); ap.add_argument("--smooth", type=float, default=2e-5)
+    ap.add_argument("--locked", help="docs/locked_settings.json: the Exp 8 settings (recommended)")
     a = ap.parse_args()
+    L = json.load(open(a.locked)) if a.locked else None
+    if L:
+        a.spacing, a.smooth = L["motion"]["spacing"], L["motion"]["smooth"]
     parser = ArgumentParser(); cfg = GeneralParams(parser).extract(parser.parse_args([]))
     D = np.load(Path(a.data) / "volumes.npz"); V, M = D["vol"].astype(np.float32), D["mask"]
     meta = json.load(open(Path(a.data) / "meta.json")); vox = meta["spacing_mm"] ** 3 / 1000
@@ -83,9 +78,14 @@ def main():
     ids = np.round(np.linspace(0, N_ALL, a.label_views, endpoint=False)).astype(int).tolist()
     sd = {k: sdf(shape_blend({i: sample(M[k].astype(np.float32), poses[i], W, H, 1) > .5 for i in ids}, N_ALL, shape, W))
           for k in (a.ed, a.es)}                                   # the only labels used
-    vt = {k: track(a, cfg, mask, T, data, k, *surface(sd[k]), shape) for k in (a.ed, a.es)}
+    vt = {k: track(a, cfg, mask, T, data, k, *surface(sd[k]), shape) for k in ((a.ed,) if L else (a.ed, a.es))}
     prog = [np.clip((v - v[a.ed]) / (v[a.es] - v[a.ed]), 0, 1) for v in vt.values()]
     s = np.mean(prog, 0)
+    if L:                                                          # Exp 8: ED track + typical heartbeat
+        i, q = np.arange(T), L["timing"]
+        tau = np.where(i <= a.es, i / a.es, 1 + (i - a.es) / max(1, T - 1 - a.es))
+        s = np.where(i <= a.es, s ** q["gamma_in"], s ** q["gamma_out"])
+        s = (1 - q["mix"]) * s + q["mix"] * np.interp(tau, L["template"]["tau"], L["template"]["phase"])
     lin = np.interp(np.arange(T), [a.ed, a.es, T - 1], [0, 1, 0])
     ref = [m.sum() * vox for m in M]
     rows, pts, faces, off = [], [], [], [[0, 0]]
@@ -94,7 +94,7 @@ def main():
         rows.append(dict(frame=t, time_s=meta["time_s"][t], ref_ml=ref[t], phase=s[t],
                          ours_ml=(ours > 0).sum() * vox, ours_dice=dice(ours > 0, M[t]),
                          linear_ml=(base > 0).sum() * vox, linear_dice=dice(base > 0, M[t]),
-                         rawtrack_ed_ml=vt[a.ed][t] * vox, rawtrack_es_ml=vt[a.es][t] * vox))
+                         rawtrack_ed_ml=vt[a.ed][t] * vox, rawtrack_es_ml=vt.get(a.es, np.full(T, np.nan))[t] * vox))
         v, f = surface(ours); pts.append(v); faces.append(f); off.append([off[-1][0] + len(v), off[-1][1] + len(f)])
         r = rows[-1]
         print(f">>> {t:2d} ref {ref[t]:5.1f} | ours {r['ours_ml']:5.1f} ml dice {r['ours_dice']:.3f} | linear "

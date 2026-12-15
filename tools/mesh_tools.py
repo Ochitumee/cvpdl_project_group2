@@ -1,6 +1,6 @@
 """Geometry helpers shared by the 4D tools (no CUDA kernel, no echoxflow needed)."""
 import numpy as np
-from scipy.ndimage import distance_transform_edt as edt
+from scipy.ndimage import distance_transform_edt as edt, gaussian_filter
 
 
 def mesh_mask(points, faces, shape):
@@ -63,3 +63,14 @@ def grid_at(grid, shape, pts):
     size = torch.tensor(shape, dtype=torch.float32, device=pts.device) - 1
     p = (2 * pts / size - 1).flip(-1)[None, None, None]           # grid_sample wants (z, y, x)
     return F.grid_sample(grid, p, align_corners=True, padding_mode="border")[0, :, 0, 0].T
+
+
+def sdf(m):
+    """Smoothed signed distance (voxels), positive inside."""
+    return gaussian_filter((edt(m) - edt(~m)).astype(np.float32), 1.0)
+
+
+def surface(sd):
+    from skimage.measure import marching_cubes
+    v, f, _, _ = marching_cubes(np.pad(sd, 2, constant_values=-5), 0.0)
+    return (v - 2).astype(np.float32), f.astype(int)
