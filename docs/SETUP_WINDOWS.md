@@ -47,6 +47,19 @@ Below and in the README, `<mvaa>` means `..\MVAA_Data\reference_data`. The TEE v
 - `--sweep parallel`: evenly spaced parallel planes.
 - `--vis`: also save `labels_vis/`, color overlays of the leaflet labels (class 1 red, class 2 green). The raw `labels/` PNGs store class numbers 0/1/2, so they look black in an image viewer.
 
+## EchoXFlow data for the 4D heartbeat (Exp 5-6)
+The EchoXFlow tooling needs Python 3.13 or newer, so it gets its own folder and environment next to this repo. Run from the parent folder of the repo:
+```powershell
+git clone https://github.com/Ahus-AIM/EchoXFlow.git
+uv venv --python 3.13 EchoXFlow\.venv
+uv pip install --python EchoXFlow\.venv\Scripts\python.exe -e .\EchoXFlow scipy
+mkdir EchoXFlow_data
+curl.exe -L -o EchoXFlow_data\croissant.json https://huggingface.co/datasets/Ahus-AIM/EchoXFlow/resolve/main/croissant.json
+curl.exe -L -o EchoXFlow_data\exam_8d864b48907a4e1c.tar https://huggingface.co/datasets/Ahus-AIM/EchoXFlow/resolve/main/exams/exam_8d864b48907a4e1c.tar
+tar -xf EchoXFlow_data\exam_8d864b48907a4e1c.tar -C EchoXFlow_data
+```
+This is the 705 MB index plus one 320 MB exam (we used tooling version 1.1.0, commit `e0af26a`). Then run the four commands at the end of Exp 6 in [experiment.md](experiment.md). Data license: CC BY-NC-SA 4.0.
+
 ## First result
 Case 065, 180 rotational slices, random 80/20 split, 60 epochs, 262k initial Gaussians, 4 min 44 s on the laptop:
 

@@ -10,6 +10,7 @@ How to install and run everything: [SETUP_WINDOWS.md](SETUP_WINDOWS.md). Project
 ## Project in one paragraph
 During mitral-valve surgery, doctors look at the heart with **TEE** (transesophageal echocardiography, an ultrasound probe in the esophagus), usually a few **2D slices** at a time. We ask: **from only a few 2D ultrasound slices, can we rebuild the 3D scene, render any slice we didn't acquire, and locate the valve leaflets in 3D?**
 We build on **BIGUS** (MICCAI 2026), a 3D Gaussian Splatting method made for ultrasound that keeps the speckle texture realistic. We apply it to real 3D TEE volumes with leaflet labels from the **MVAA** MICCAI 2026 challenge, Task 2.
+We then extend it to **4D**: a beating left ventricle from the **EchoXFlow** 3D+time dataset (Exp 5-6).
 
 ## Timeline
 | Date | Step | Outcome |
@@ -20,6 +21,8 @@ We build on **BIGUS** (MICCAI 2026), a 3D Gaussian Splatting method made for ult
 | 2026-12-10 | Exp 1–3 on case 065 | Found and fixed a last-epoch densification bug. Held-out 35.2 dB PSNR (§4) |
 | 2026-12-10 | Added `--vis` label overlays to the converter | Leaflet labels can be inspected and shown on slides |
 | 2026-12-10 | Exp 4: sparse-view study (N = 6…90 views) vs non-learned baselines | The angular blend beats BIGUS in PSNR/SSIM at every N; BIGUS wins on speckle realism (BFS) from N = 18 on (§4, Exp 4) |
+| 2026-12-13 | Exp 5: 4D feasibility check on EchoXFlow | 26 aligned 3D frames of one heartbeat with LV mesh, EF 56%; BIGUS fits a frame (33.3 dB) (§4, Exp 5) |
+| 2026-12-15 | Exp 6: 4D BIGUS on a full heartbeat | Beating 3D chamber video; warm start +2 dB at equal steps; volume error 4.7 ml vs 7.3 ml for linear timing (§4, Exp 6) |
 
 ---
 
@@ -127,6 +130,99 @@ Total wall time including the final rendering and video: about 3.5 min (30 epoch
 
 **What it means for the project.** A 2D blend can only produce planes of the same sweep family. A 3D model can render **any** plane, e.g. a perpendicular cut or an oblique plane a surgeon might want. The fair test of 3D reconstruction is therefore: train on the sparse rotational sweep, then **evaluate on planes outside the sweep**, compared against a 3D interpolation baseline (scatter the training slices into a volume, interpolate, reslice).
 
+### Exp 5: can we go 4D (3D + time)? Feasibility check (2026-12-13)
+**Why:** MVAA TEE volumes are single snapshots (all 125 checked), so a beating heart needs other data. EchoXFlow has 3D recordings over time.
+
+**Data:** EchoXFlow `exam_8d864b48907a4e1c` (320 MB). Volume `recording_5dfce0e6687b9ef4`: 85 full 3D frames (44 x 60 x 600 beams/samples, 34 per second, about 3 heartbeats, no stitching). Linked recording `recording_f686a2429b11016a`: left-ventricle (LV) surface mesh for 26 frames. The mesh comes from the scanner's LV auto-volume tool (metadata: `LVAutoVolume`), so it is a software reference, not a manual expert drawing.
+
+**Conversion:** `tools/echoxflow_to_volumes.py` -> 26 volumes of 154 x 225 x 154 voxels at 0.8 mm, one heartbeat (0.74 s), plus LV masks.
+
+**Checks**
+- Time: the 26 mesh frames match volume frames 55-80 (third heartbeat) with 0.00 ms error.
+- Orientation: brightness just outside the mesh minus inside (wall minus blood, mean of 5 frames) is 34.1 for the used orientation, against 19.0 / 26.3 / 14.3 for flip z / flip x / 180 degree rotation.
+- Time shift: the same contrast peaks at zero shift (32.9) and falls to 21-22 at +/-8 frames.
+- LV volume 173 -> 76 ml, ejection fraction (EF) 55.7%. Voxelised masks match the mesh volume within 0.05%.
+
+![alignment](figures/echo4d_alignment_check.png)
+
+**BIGUS on the first frame** (N = 36 views, 30 epochs x 144 steps, 144 held-out slices):
+
+| | PSNR | SSIM | BFS |
+|---|---|---|---|
+| BIGUS | 33.27 | 0.967 | 0.969 |
+| Angular blend | **36.99** | **0.979** | 0.950 |
+| Nearest view | 34.01 | 0.967 | **0.971** |
+
+Training took 5 min 20 s (10.7 s per epoch; Exp 2 ran at 2.9 s per epoch on case 065, the laptop was on battery with the GPU capped at 24 W, which probably explains the difference). At this rate 26 frames from scratch need about 2.3 hours.
+
+**Conclusion:** 4D is feasible. The blend still wins on PSNR, so the contribution has to be the 3D+t model itself: temporal warm start, and an LV shape and EF predicted from sparse slices. The mesh in the preview figure is the reference, **not our output**.
+
+### Exp 6: 4D BIGUS, a beating heart (2026-12-13 to 12-15)
+**Goal:** extend BIGUS from a frozen 3D scene to a heartbeat (3D + time), and turn the output into something readable: a beating 3D chamber and its blood volume.
+
+**Data:** the Exp 5 heartbeat (one patient, 26 frames, 0.74 s). Per frame: 36 slices for training (every 5 degrees), the other 144 for testing.
+
+**What we added to BIGUS**
+1. **Temporal warm start** (`tools/train_4d.py`): frame t starts from the Gaussians of frame t-1. Their number is fixed (262,144, no densification), so each Gaussian exists through the whole beat.
+2. **Learned 3D motion** (`tools/motion_field.py`): a smooth control grid moves the Gaussians so that their renders match the next slices. It uses images only. Both are blurred first, because speckle changes between frames while walls do not.
+3. **Chamber from two outlined moments** (`tools/beat_4d.py`): we outline 6 slices at the fullest (ED) and 6 at the most squeezed (ES) moment. The motion fields tell how far along the beat every other frame is.
+4. **Small initial Gaussians:** 2 px instead of 8 px. On frame 0: 34.1 dB after 3000 steps (53 s), against 33.3 dB for the Exp 5 setup (4320 steps, 5 min 20 s).
+
+![fullest](figures/4d_beat_fullest.png)
+![most squeezed](figures/4d_beat_squeezed.png)
+
+Video: [4d_beating_heart.mp4](figures/4d_beating_heart.mp4)
+
+**A. Warm start vs from scratch** (held-out PSNR, mean of frames 1-3, same number of steps per frame; no motion step)
+
+| Steps per frame | From scratch | Warm start |
+|---|---|---|
+| 100 | 24.08 | **30.59** |
+| 300 | 29.97 | **32.12** |
+| 1000 | 31.83 | **33.58** |
+
+The warm runs also spent 1500 steps once, on frame 0. Adding the motion step changed the final 300-step result by only about +0.07 dB, so its value is the motion itself, not image quality.
+
+**B. All 26 frames** (held-out slices, mean over frames; 3000 steps on frame 0, then 400 per frame, about 8 min of fitting in total on the laptop)
+
+| | PSNR | SSIM | BFS |
+|---|---|---|---|
+| Ours | 32.95 | 0.956 | **0.962** |
+| Angular blend | **37.14** | **0.979** | 0.949 |
+
+Same picture as Exp 4: simple blending wins on PSNR and SSIM, the Gaussians win on speckle realism.
+
+**C. The chamber through the beat** (24 frames that were never outlined)
+
+| | Mean volume error | Max error | Mean Dice |
+|---|---|---|---|
+| Ours (timing from learned motion) | **4.7 ml** | **11.2 ml** | **0.963** |
+| Same two shapes, linear in time | 7.3 ml | 18.9 ml | 0.953 |
+
+Ours recovers the pause after the squeeze (frames 11-15), which linear timing misses. It is late at the start of the squeeze (frames 1-3).
+EF from our curve is 55.9%, reference 55.7%. **This number comes from the two outlined moments, not from the motion model**, so do not present it as a prediction.
+
+**D. What did not work**
+- **Outlining only one moment.** The tracked volume goes from 172 to 130 ml (reference 76). Starting from the squeezed frame gives 76 to 98 ml (reference 173). When the heart is full, its side walls lie outside the ultrasound cone, so nothing is there to track (figure below; red = reference, cyan = tracked, yellow = start).
+- **Frame-to-frame motion.** Adding up small steps underestimates even more (172 to 162 ml after 4 frames, reference 140) with every setting tried. Deforming one anchor frame directly to frame t works better.
+- **Chamber labels stored on the Gaussians** (`tools/chamber_4d.py`), fitted to 6 outlined slices in *every* frame: mean Dice 0.934 and 15.8 ml error, against 0.986 and 0.6 ml for blending the same outlines. The volume blows up late in the beat (323 ml at frame 25, reference 171); cause not confirmed. Not used in the video.
+
+![tracking limit](figures/4d_tracking_limit.png)
+
+**Limits**
+- One patient, one heartbeat. Method choices (two outlined moments, anchor-to-frame deformation) were made while looking at this same patient, so the results in C are not an independent test. Motion-grid settings were chosen by image match, not by the reference chamber.
+- The "outlines" are cut from the reference mesh, which comes from the scanner's LV auto-volume software, not from an expert.
+- The 36 training slices are cut from a 3D recording, so they are perfectly aligned. A real hand-held 2D probe would be harder.
+- The 3D surface in the video is smoothed for display only; all numbers use the unsmoothed shape.
+
+**Reproduce**
+```powershell
+..\EchoXFlow\.venv\Scripts\python.exe tools\echoxflow_to_volumes.py --root ..\EchoXFlow_data --volume_id recording_5dfce0e6687b9ef4 --out data\echo4d_8d864b48
+.\run_bigus.bat tools\train_4d.py --data data/echo4d_8d864b48 --out output/4d_full --motion --steps0 3000 --steps 400 --init_scale 2 --n_gauss 262144
+.\run_bigus.bat tools\beat_4d.py --data data/echo4d_8d864b48 --model output/4d_full --ed 0 --es 11
+.\run_bigus.bat tools\render_beat_video.py --data data/echo4d_8d864b48 --model output/4d_full --ed 0 --es 11
+```
+
 ---
 
 ## 5. Next experiments (planned)
@@ -134,7 +230,9 @@ Total wall time including the final rendering and video: about 3.5 min (30 epoch
 - [x] **Baseline for sparse views:** angular blend + nearest view (Exp 4).
 - [ ] **Novel-plane test:** train on N rotational views, evaluate on planes *not* in the sweep (parallel/perpendicular/oblique), against a 3D volume-interpolation baseline. This is where a 3D model should win.
 - [ ] Longer training (e.g. 150–250 epochs) at N = 12–36, to check whether BIGUS closes the gap.
-- [ ] **Our innovation: semantic Gaussians.** Add a per-Gaussian leaflet-class value and render label maps. Then compute 3D leaflet Dice against the MVAA label volume.
+- [x] **4D extension with a beating chamber** (Exp 6).
+- [ ] More EchoXFlow patients for Exp 6, with all settings frozen first.
+- [ ] **Semantic Gaussians on MVAA leaflets.** (Tried for the heart chamber in Exp 6, where it lost to outline blending.) Add a per-Gaussian leaflet-class value and render label maps. Then compute 3D leaflet Dice against the MVAA label volume.
 - [ ] More cases than 065 (e.g. 5–10 volumes) for mean ± std.
 - [ ] (Optional) Reproduce a BIGUS paper row on BITE after downloading it manually.
 

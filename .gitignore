@@ -232,3 +232,6 @@ output/
 *.pth
 *.ply
 *.mp4
+
+# Result video shown in the README / experiment log
+!docs/figures/*.mp4
