@@ -58,7 +58,7 @@ curl.exe -L -o EchoXFlow_data\croissant.json https://huggingface.co/datasets/Ahu
 curl.exe -L -o EchoXFlow_data\exam_8d864b48907a4e1c.tar https://huggingface.co/datasets/Ahus-AIM/EchoXFlow/resolve/main/exams/exam_8d864b48907a4e1c.tar
 tar -xf EchoXFlow_data\exam_8d864b48907a4e1c.tar -C EchoXFlow_data
 ```
-This is the 705 MB index plus one 320 MB exam (we used tooling version 1.1.0, commit `e0af26a`). Then run the four commands at the end of Exp 6 in [experiment.md](experiment.md). Data license: CC BY-NC-SA 4.0.
+This is the 705 MB index plus one 320 MB exam (we used tooling version 1.1.0, commit `e0af26a`). Then run the four commands at the end of Exp 6 in [experiment.md](experiment.md). For Exp 7, download and extract `exam_15c32cdd27634da1.tar` (volume `recording_546db2ff863f3d6a`, `--es 14`) and `exam_c383e57200b6d5a0.tar` (volume `recording_10a6bfbe326a9f8e`, `--es 13`) the same way, and change `--volume_id`, the output folders and `--es` in those commands. Data license: CC BY-NC-SA 4.0.
 
 ## First result
 Case 065, 180 rotational slices, random 80/20 split, 60 epochs, 262k initial Gaussians, 4 min 44 s on the laptop:

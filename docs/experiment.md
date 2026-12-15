@@ -23,6 +23,7 @@ We then extend it to **4D**: a beating left ventricle from the **EchoXFlow** 3D+
 | 2026-12-10 | Exp 4: sparse-view study (N = 6…90 views) vs non-learned baselines | The angular blend beats BIGUS in PSNR/SSIM at every N; BIGUS wins on speckle realism (BFS) from N = 18 on (§4, Exp 4) |
 | 2026-12-13 | Exp 5: 4D feasibility check on EchoXFlow | 26 aligned 3D frames of one heartbeat with LV mesh, EF 56%; BIGUS fits a frame (33.3 dB) (§4, Exp 5) |
 | 2026-12-15 | Exp 6: 4D BIGUS on a full heartbeat | Beating 3D chamber video; warm start +2 dB at equal steps; volume error 4.7 ml vs 7.3 ml for linear timing (§4, Exp 6) |
+| 2026-12-15 | Exp 7: two new patients, settings frozen | Works on all 3; overall volume error about equal to linear timing (3.9 vs 4.2, 5.2 vs 5.3 ml): better while filling, late at the start of the squeeze (§4, Exp 7) |
 
 ---
 
@@ -210,6 +211,7 @@ EF from our curve is 55.9%, reference 55.7%. **This number comes from the two ou
 ![tracking limit](figures/4d_tracking_limit.png)
 
 **Limits**
+- **The advantage in C did not carry over to two new patients, see Exp 7.**
 - One patient, one heartbeat. Method choices (two outlined moments, anchor-to-frame deformation) were made while looking at this same patient, so the results in C are not an independent test. Motion-grid settings were chosen by image match, not by the reference chamber.
 - The "outlines" are cut from the reference mesh, which comes from the scanner's LV auto-volume software, not from an expert.
 - The 36 training slices are cut from a 3D recording, so they are perfectly aligned. A real hand-held 2D probe would be harder.
@@ -223,6 +225,42 @@ EF from our curve is 55.9%, reference 55.7%. **This number comes from the two ou
 .\run_bigus.bat tools\render_beat_video.py --data data/echo4d_8d864b48 --model output/4d_full --ed 0 --es 11
 ```
 
+### Exp 7: the same method on two new patients, all settings frozen (2026-12-15)
+**Why:** Exp 6 was developed and scored on one patient. This is the independent check.
+
+**Patient choice, fixed before seeing any result:** EchoXFlow exams with a linked LV mesh, 20-35 frames per beat, frame interval at most 0.036 s, single-beat recording, then the smallest downloads. Patient 2 = `exam_15c32cdd27634da1` (25 frames, 0.76 s), patient 3 = `exam_c383e57200b6d5a0` (29 frames, 0.79 s). The dataset gives no patient IDs, so "different patient" is assumed from the different exams (666 exams, 622 patients).
+
+**Protocol:** the Exp 6 commands with nothing changed. ED = frame 0, ES = smallest reference volume (frames 14 and 13), as for patient 1.
+
+**A. Image quality on held-out slices** (mean over all frames)
+
+| | Ours PSNR / SSIM / BFS | Angular blend PSNR / SSIM / BFS |
+|---|---|---|
+| Patient 1 | 32.95 / 0.956 / **0.962** | **37.14** / **0.979** / 0.949 |
+| Patient 2 | 36.04 / 0.972 / **0.942** | **39.45** / **0.985** / 0.926 |
+| Patient 3 | 31.97 / 0.963 / **0.932** | **34.70** / **0.978** / 0.914 |
+
+The pattern holds in all three: blending wins PSNR and SSIM, our Gaussians win speckle realism. Fitting took about 5 min per new patient.
+
+**B. Chamber volume on the frames that were not outlined** (mean error in ml; "linear" = same two shapes, linear in time)
+
+| | All: ours / linear | Squeezing: ours / linear | Filling: ours / linear | Max: ours / linear | Dice: ours / linear |
+|---|---|---|---|---|---|
+| Patient 1 (development) | **4.7** / 7.3 | 5.0 / **4.8** | **4.5** / 9.1 | **11.2** / 18.9 | **0.963** / 0.953 |
+| Patient 2 (new) | **3.9** / 4.2 | 5.3 / **5.2** | **2.0** / 3.0 | 11.7 / **8.9** | **0.970** / 0.968 |
+| Patient 3 (new) | **5.2** / 5.3 | 5.8 / **3.9** | **4.7** / 6.3 | 12.9 / **12.2** | 0.961 / **0.962** |
+
+![three patients](figures/4d_three_patients.png)
+
+**Takeaways**
+- **The clear win on patient 1 does not carry over.** On the new patients ours and linear timing are practically equal overall (0.4 and 0.1 ml apart).
+- **Learned timing helps while the heart fills** (better in 3 of 3 patients). It follows pauses that linear timing cannot, such as the plateau in patient 3.
+- **It starts the squeeze too late in 3 of 3 patients** (4-6 ml too much blood on average while squeezing). The raw tracks barely move in the first frames: small early motions are missed. This is the main thing to fix. Any fix needs testing on patients not used here.
+- Three patients are too few for a statistical claim.
+- EF (52.7% vs 52.5%, 53.3% vs 53.0%) comes from the two outlined frames, as in Exp 6.
+
+Videos: [patient 2](figures/4d_beating_heart_patient2.mp4), [patient 3](figures/4d_beating_heart_patient3.mp4)
+
 ---
 
 ## 5. Next experiments (planned)
@@ -231,7 +269,8 @@ EF from our curve is 55.9%, reference 55.7%. **This number comes from the two ou
 - [ ] **Novel-plane test:** train on N rotational views, evaluate on planes *not* in the sweep (parallel/perpendicular/oblique), against a 3D volume-interpolation baseline. This is where a 3D model should win.
 - [ ] Longer training (e.g. 150–250 epochs) at N = 12–36, to check whether BIGUS closes the gap.
 - [x] **4D extension with a beating chamber** (Exp 6).
-- [ ] More EchoXFlow patients for Exp 6, with all settings frozen first.
+- [x] Two more EchoXFlow patients with frozen settings (Exp 7).
+- [ ] Fix the late start of the squeeze, then test on patients not used so far.
 - [ ] **Semantic Gaussians on MVAA leaflets.** (Tried for the heart chamber in Exp 6, where it lost to outline blending.) Add a per-Gaussian leaflet-class value and render label maps. Then compute 3D leaflet Dice against the MVAA label volume.
 - [ ] More cases than 065 (e.g. 5–10 volumes) for mean ± std.
 - [ ] (Optional) Reproduce a BIGUS paper row on BITE after downloading it manually.
