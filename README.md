@@ -2,11 +2,11 @@
 
 NTU Computer Vision Practice with Deep Learning, final project.
 
-![beating heart](docs/figures/4d_beat_squeezed.png)
+![different hearts](docs/figures/4d_heart_types.png)
 
 **Goal:** rebuild the heart in 3D, and in 4D while it beats, from sparse 2D ultrasound slices.
 
-- **4D (main result):** BIGUS extended to a full heartbeat with temporal warm start and a learned 3D motion field, giving a beating left ventricle and its blood-volume curve. Data: EchoXFlow. [Video of a typical test patient](docs/figures/4d_beating_heart_test_patient.mp4), details in [Exp 6-8](docs/experiment.md).
+- **4D (main result):** BIGUS extended to a full heartbeat with temporal warm start and a learned 3D motion field, giving a beating left ventricle and its blood-volume curve. Data: EchoXFlow. **[Videos of different heart types](docs/videos/README.md)**, details in [Exp 6-8](docs/experiment.md).
 - **Tested on 21 unseen patients** with settings locked beforehand: outlining only two moments of the beat, the volume error on all other frames is **4.0%** of the blood pumped per beat, against 6.3% for a typical heartbeat curve and 7.4% for a straight line.
 
   ![test result](docs/figures/4d_test_errors.png)

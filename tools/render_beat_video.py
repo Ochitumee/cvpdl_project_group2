@@ -47,6 +47,7 @@ def main():
     ap.add_argument("--data", required=True); ap.add_argument("--model", required=True)
     ap.add_argument("--ed", type=int, required=True); ap.add_argument("--es", type=int, required=True)
     ap.add_argument("--angle", type=int, default=2, help="held-out slice to show (degrees, not a multiple of 5)")
+    ap.add_argument("--title", default="", help="headline; write _ for a space")
     ap.add_argument("--beats", type=int, default=6); ap.add_argument("--fps", type=int, default=20)
     a = ap.parse_args()
     out = Path(a.model)
@@ -92,6 +93,7 @@ def main():
     n_fr = T * a.beats
     for k in range(n_fr):
         t = k % T; fig = plt.figure(figsize=(16, 7.2), dpi=80, facecolor=BG)
+        fig.text(.012, .945, a.title.replace("_", " "), fontsize=19, fontweight="bold")
         for x, im, name in ((.01, real[t], "Real ultrasound\n(slice hidden from the model)"), (.225, model[t], "Our 4D Gaussian model\n(same slice, predicted)")):
             ax = fig.add_axes([x, .04, .205, .80]); ax.imshow(im, cmap="gray", vmin=0, vmax=.75); ax.axis("off")
             ax.set_title(name, fontsize=13)

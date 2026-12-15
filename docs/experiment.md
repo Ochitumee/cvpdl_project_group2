@@ -312,6 +312,10 @@ The settings, the typical heartbeat and the scoring plan were written to [locked
 Video of the **median** test patient (9225ee4e, typical rather than best): [4d_beating_heart_test_patient.mp4](figures/4d_beating_heart_test_patient.mp4)
 Volume error 2.5 ml (straight line 4.7), EF 54.1% (reference 54.0%, from the outlined moments). Shape overlap improves only slightly: Dice 0.962 vs 0.959.
 
+**Different heart types** (weak and large, strong, small, fast, slow, typical; chosen by measurement from the test group): videos and table in [videos/README.md](videos/README.md), made with `tools/render_beat_video.py` and `tools/render_compare.py`.
+
+![heart types](figures/4d_heart_types.png)
+
 **Limits**
 - Two moments (12 outlined slices) are still needed, and here the outlines and the choice of the most squeezed frame come from the reference mesh (scanner software). A person would have to do both.
 - EF still comes from the outlined moments, so it is not a prediction.

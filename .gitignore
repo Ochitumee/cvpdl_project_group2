@@ -235,3 +235,4 @@ output/
 
 # Result video shown in the README / experiment log
 !docs/figures/*.mp4
+!docs/videos/*.mp4
