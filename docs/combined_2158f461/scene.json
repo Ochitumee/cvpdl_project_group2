@@ -35,7 +35,7 @@
    "name": "Left atrium",
    "note": "fills the left ventricle",
    "data": "data/mp/2158f461_la",
-   "model": "output/4d_2158f461_la",
+   "model": "output/4d_2158f461_la_display",
    "to_ref": "output/2158f461/la_to_lv.json",
    "color": [
     0.45,

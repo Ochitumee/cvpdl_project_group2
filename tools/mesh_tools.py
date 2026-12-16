@@ -74,3 +74,15 @@ def surface(sd):
     from skimage.measure import marching_cubes
     v, f, _, _ = marching_cubes(np.pad(sd, 2, constant_values=-5), 0.0)
     return (v - 2).astype(np.float32), f.astype(int)
+
+
+def push_out(points, sd, margin):
+    """Move points that lie inside another chamber (signed distance sd, voxels, positive inside) to `margin` outside it."""
+    from scipy.ndimage import map_coordinates
+    g, p = np.gradient(sd), points.copy()
+    for _ in range(12):
+        d = map_coordinates(sd, p.T, order=1, mode="nearest") + margin; k = d > .02
+        if not k.any(): break
+        n = np.stack([map_coordinates(a, p[k].T, order=1, mode="nearest") for a in g], 1)
+        p[k] -= d[k, None] * n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-6)
+    return p

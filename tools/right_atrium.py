@@ -3,7 +3,8 @@
 Outlines (docs/combined_2158f461/ra_outlines.json): two full ones in aligned 2D clips, side walls and roof in six planes of
 the right ventricle's 3D recording (its bottom is cut off there). One smooth surface is fitted per moment. The motion
 field already learned by beat_4d.py on the right ventricle's recording moves the smallest shape through the beat; its
-relative volume gives the timing, and the shape is interpolated between the two outlined ones. Accuracy is unknown.
+relative volume gives the timing, and the shape is interpolated between the two outlined ones. Its roof then yields to our
+right ventricle in every frame, because the two share the valve and cannot overlap. Accuracy is unknown.
 
   .venv\\Scripts\\python.exe tools\\right_atrium.py            writes output/4d_2158f461_ra and data/mp/2158f461_ra/meta.json
 """
@@ -12,7 +13,8 @@ from pathlib import Path
 import numpy as np
 import torch
 from scipy.interpolate import RBFInterpolator
-from mesh_tools import grid_at, mesh_volume
+from mesh_tools import grid_at, mesh_mask, mesh_volume, push_out, sdf
+from render_mesh import smooth
 
 doc, al, rv = Path("docs/combined_2158f461"), "output/al_2158", Path("output/4d_2158f461_rv"); L = json.load(open(doc / "ra_outlines.json"))
 meta = json.load(open("data/mp/2158f461_rv/meta.json")); sp, shape, ph = meta["spacing_mm"], meta["shape"][1:], np.array(meta["phase"]); off = np.array([(shape[0] - 1) / 2, 0, (shape[2] - 1) / 2])
@@ -27,7 +29,9 @@ def dense(p, step=2.):
 
 nt, nl = 41, 80; th, la = np.meshgrid(np.linspace(0, np.pi, nt), np.linspace(0, 2 * np.pi, nl, endpoint=False), indexing="ij"); dirs = np.stack([np.sin(th) * np.cos(la), np.cos(th), np.sin(th) * np.sin(la)], -1).reshape(-1, 3)
 i, j = np.meshgrid(np.arange(nt - 1), np.arange(nl), indexing="ij"); q = lambda a, b: (a * nl + b % nl).ravel()
-faces = np.concatenate([np.stack([q(i, j), q(i + 1, j), q(i + 1, j + 1)], 1), np.stack([q(i, j), q(i + 1, j + 1), q(i, j + 1)], 1)]); X = []
+faces = np.concatenate([np.stack([q(i, j), q(i + 1, j), q(i + 1, j + 1)], 1), np.stack([q(i, j), q(i + 1, j + 1), q(i, j + 1)], 1)])
+ix = np.arange(nt * nl); ix[:nl] = 0; ix[-nl:] = (nt - 1) * nl; faces = ix[faces]; faces = faces[(faces[:, 0] != faces[:, 1]) & (faces[:, 1] != faces[:, 2]) & (faces[:, 0] != faces[:, 2])]   # one vertex per pole
+used, faces = np.unique(faces, return_inverse=True); faces = faces.reshape(-1, 3); dirs = dirs[used]; X = []
 for k in (0, 1):
     P = []
     for name, o in L["clips"].items(): (c, eu, ev), (u, v) = clip_pose(name), dense(o[k]); P.append(c + u[:, None] * eu + v[:, None] * ev)
@@ -40,6 +44,13 @@ Y = [((x - t) @ R) / sp + off for x in X]; T = len(ph); v0 = torch.tensor(Y[0], 
 vol = np.array([mesh_volume(Y[0], faces)] + [mesh_volume((v0 + grid_at(torch.load(rv / f"field_00_to_{k:02d}.pt"), tuple(shape), v0)).numpy().astype(float), faces) for k in range(1, T)])
 s = np.clip((vol - vol[0]) / (vol.max() - vol[0]), 0, 1); print("tracked volume", (vol * sp ** 3 / 1000).round(0)); print("phase", s.round(2), "fullest at frame", vol.argmax(), "ECG phase", ph[vol.argmax()].round(2))
 out = Path("output/4d_2158f461_ra"); out.mkdir(exist_ok=True); pts = [(1 - w) * Y[0] + w * Y[1] for w in s]; n, m = len(dirs), len(faces)
+B = np.load(rv / "beat_mesh.npz"); o = B["offsets"]; before = [mesh_volume(p, faces) * sp ** 3 / 1000 for p in pts]
+for k in range(T):
+    f = B["faces"][o[k][1]:o[k + 1][1]]; vm = mesh_mask(smooth(B["points"][o[k][0]:o[k + 1][0]].astype(float), f), f, (shape[0], 200, shape[2]))
+    p = smooth(pts[k], faces); c = p.mean(0); i, j = np.nonzero(vm.any(1)); near = np.hypot(i - c[0], j - c[2]) * sp < 14    # valve plane = ventricle floor above the atrium
+    y = vm.shape[1] - 1 - vm[i[near], ::-1, j[near]].argmax(1); q_ = np.linalg.lstsq(np.stack([i[near], j[near], np.ones(near.sum())], 1), y, rcond=None)[0]
+    p[:, 1] = np.maximum(p[:, 1], p[:, 0] * q_[0] + p[:, 2] * q_[1] + q_[2] + 1); pts[k] = push_out(p, sdf(vm), 1.)
+print("volume change from yielding to the ventricle (ml)", np.round([mesh_volume(p, faces) * sp ** 3 / 1000 - b for p, b in zip(pts, before)], 1))
 np.savez_compressed(out / "beat_mesh.npz", points=np.concatenate(pts).astype(np.float32), faces=np.tile(faces, (T, 1)), offsets=np.array([[k * n, k * m] for k in range(T + 1)]))
 with open(out / "beat.csv", "w", newline="") as fh:
     w = csv.writer(fh); w.writerow(["frame", "time_s", "phase", "ours_ml"]); w.writerows([[k, round(meta["time_s"][k], 4), round(s[k], 4), round(mesh_volume(pts[k], faces) * sp ** 3 / 1000, 2)] for k in range(T)])

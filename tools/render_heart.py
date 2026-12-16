@@ -51,12 +51,12 @@ def draw(p, yaw):
     f = np.array([np.sin(yaw), 0, np.cos(yaw)]) * np.cos(.15) - down * np.sin(.15); rt = np.cross(-down, f); rt /= np.linalg.norm(rt); up = np.cross(f, rt); pr = lambda x: np.stack([(x - center) @ rt, (x - center) @ up], -1)
     light = f * .7 + up * .6 + rt * .3; light /= np.linalg.norm(light); fig = plt.figure(figsize=(16, 9), dpi=80, facecolor=BG)
     fig.text(.015, .95, S["title"], fontsize=21, fontweight="bold"); K = [near(c["ph"], p) for c in S["chambers"]]
-    ax3 = fig.add_axes([.235, .09, .52, .84], facecolor=BG); ax3.axis("off"); draws = []
+    ax3 = fig.add_axes([.235, .09, .52, .84], facecolor=BG); ax3.axis("off"); rank = np.argsort(np.argsort([c["mesh"][k][0].mean(0) @ f for c, k in zip(S["chambers"], K)]))   # 0 = farthest from the viewer
     for n, (c, k) in enumerate(zip(S["chambers"], K)):
         v, fc = c["mesh"][k]; tri = v[fc]; N = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
         if ((tri.mean(1) - v.mean(0)) * N).sum() < 0: N = -N
         fa = N @ f; sh, rim = np.abs(N @ light), (1 - np.abs(fa)) ** 2
-        for sel, al, z in ((fa <= 0, .34, 1), (fa > 0, .08, 4)):
+        for sel, al, z in ((fa <= 0, .34, 1 + .1 * rank[n]), (fa > 0, .13, 4 + .1 * rank[n])):
             col = np.concatenate([np.clip(np.array(c["color"]) * (.3 + .7 * sh[sel])[:, None], 0, 1), (al + .42 * rim[sel])[:, None].clip(0, 1)], 1); ax3.add_collection(PolyCollection(pr(tri[sel]), facecolors=col, edgecolors="none", zorder=z))
     for n, w in enumerate(S["flows"]):
         i = near(w["ph"], p); keep = np.zeros(uu.shape, bool)
