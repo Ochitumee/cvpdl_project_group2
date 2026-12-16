@@ -1,0 +1,7 @@
+{"chambers": [
+  {"name": "Right ventricle", "note": "pumps to the lungs", "data": "data/mp/2158f461_rv", "model": "output/4d_2158f461_rv", "to_ref": "output/2158f461/rv_to_lv.json", "color": [0.55, 0.66, 0.95]},
+  {"name": "Left ventricle", "note": "pumps to the body", "data": "data/mp/2158f461_lv", "model": "output/4d_2158f461_lv", "color": [0.93, 0.62, 0.55]},
+  {"name": "Left atrium", "note": "fills the left ventricle", "data": "data/mp/2158f461_la", "model": "output/4d_2158f461_la", "to_ref": "output/2158f461/la_to_lv.json", "color": [0.45, 0.85, 0.68]}],
+ "flows": [
+  {"title": "Right side", "doppler": "output/2158f461/doppler_6371b8bb.npz", "pose": "output/al_2158/6371b8bb_rv/align.json", "in": 0, "show": [0]},
+  {"title": "Left side", "doppler": "output/2158f461/doppler_d210ffb7.npz", "pose": "output/al_2158/d210ffb7_lv/align.json", "in": 1, "show": [1, 2]}]}

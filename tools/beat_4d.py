@@ -54,6 +54,11 @@ def track(a, cfg, mask, frames, data, key, v0, f, shape):
     return np.array([vol[t] for t in range(frames)])
 
 
+def match_volume(sd, n):
+    """Shift the blended signed distance so that the shape has n voxels."""
+    return sd - np.partition(sd.ravel(), -int(n))[-int(n)] + 1e-4
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True); ap.add_argument("--model", required=True)
@@ -62,6 +67,8 @@ def main():
     ap.add_argument("--views", type=int, default=36)
     ap.add_argument("--spacing", type=float, default=10); ap.add_argument("--smooth", type=float, default=2e-5)
     ap.add_argument("--locked", help="docs/locked_settings.json: the Exp 8 settings (recommended)")
+    ap.add_argument("--match_volume", action="store_true", help="keep the blended shape but set its volume from s(t); for "
+                    "chambers that also slide (right ventricle), where plain blending loses volume halfway (Exp 11)")
     a = ap.parse_args()
     L = json.load(open(a.locked)) if a.locked else None
     if L:
@@ -91,6 +98,9 @@ def main():
     rows, pts, faces, off = [], [], [], [[0, 0]]
     for t in range(T):
         ours, base = ((1 - w[t]) * sd[a.ed] + w[t] * sd[a.es] for w in (s, lin))
+        if a.match_volume:
+            n0, n1 = (sd[a.ed] > 0).sum(), (sd[a.es] > 0).sum()
+            ours, base = (match_volume(x, (1 - w[t]) * n0 + w[t] * n1) for x, w in ((ours, s), (base, lin)))
         rows.append(dict(frame=t, time_s=meta["time_s"][t], ref_ml=ref[t], phase=s[t],
                          ours_ml=(ours > 0).sum() * vox, ours_dice=dice(ours > 0, M[t]),
                          linear_ml=(base > 0).sum() * vox, linear_dice=dice(base > 0, M[t]),

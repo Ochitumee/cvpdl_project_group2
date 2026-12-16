@@ -371,6 +371,23 @@ Per patient: [test_baseline_results.csv](test_baseline_results.csv), [test_overl
 - **Rough left atrium** (`tools/rough_atrium.py`): the 3D recording does not cover the whole atrium, so it was traced (by Claude, not a medical expert) in three aligned 2D views at two moments and joined into a smooth surface: 21 ml smallest, 47 ml fullest. No reference exists, so accuracy is unknown. Assumption: it fills exactly as the ventricle empties. The Gaussian model is not used for it.
 - Outlines and poses: `docs/combined_de507c6c/`. Video: `tools/render_flow_chamber.py` -> `output/4d_de507c6c/flow_in_chamber.mp4`.
 
+### Exp 11: right ventricle, left ventricle and left atrium of one patient, with blood flow
+- **Patient:** EchoXFlow `exam_2158f4615166f365`, the only one with 3D meshes of all three chambers (each from its own 3D recording). Not used before. Only 4 patients have a right ventricle mesh (also 81250f1b, 83b08aaf, 9ddef111), so this is a demonstration, not a test.
+- **Data:** `tools/chamber_to_volumes.py`. The right ventricle recording is stored as 4 strips from 4 heartbeats. Joining order 1-2-3-4 and axis directions were checked with seam smoothness and wall contrast.
+- **Settings, fixed before scoring:** both ventricles use `docs/locked_settings.json`; right ventricle 12 outlined slices per moment (6 lose about 10% of the crescent at its smallest), others 6; atrium: image motion only, because the typical heartbeat comes from left ventricles.
+
+| Chamber | Ours (error, % of volume change) | Straight line | Dice ours / line |
+|---|---|---|---|
+| Left ventricle | 6.4% | 12.3% | 0.952 / 0.933 |
+| Right ventricle, as planned | 16.2% | 15.6% | 0.897 / 0.890 |
+| Right ventricle, with volume matching | 6.0% | 8.7% | 0.911 / 0.903 |
+| Left atrium | 10.9% | 14.9% | 0.930 / 0.928 |
+
+- **Why the right ventricle failed first:** the timing was good (4.7% phase error, straight line 7.9%), but blending two shapes that also slide loses volume halfway. `--match_volume` keeps the blended shape and sets its volume from the timing. **This fix was found on this patient, so 6.0% is not an unbiased result.** It does not help the left ventricle (6.4% -> 8.5%), whose timing was tuned with plain blending, so it stays off there.
+- **One space:** `tools/align_volumes.py` (image correlation at 4 ECG phases). Right to left ventricle recording 0.84 (next different position 0.40), atrium to left ventricle 0.83. Chamber overlap 0 ml and 0.8 ml. Placing the right ventricle through Doppler clip `6371b8bb` instead differs by 4.4 mm on average.
+- **Flow:** right side `6371b8bb` (0.69 with the right ventricle recording), left side `d210ffb7` (0.78). Measured velocity along the beam, flat slices, aliasing not corrected.
+- Video: `tools/render_heart.py` -> `output/2158f461/beating_heart_flow.mp4`. Poses, scene and curves: `docs/combined_2158f461/`.
+
 ## 5. Next experiments (planned)
 - [x] **Sparse-view study** (Exp 4).
 - [x] **Baseline for sparse views:** angular blend + nearest view (Exp 4).

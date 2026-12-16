@@ -12,8 +12,10 @@ g3,g=(zarr.open(x,mode="r") for x in sys.argv[1:3]); data,out=sys.argv[3:5]; sys
 sec={s["semantic_id"]:s for s in dict(g.attrs)["recording_manifest"]["sectors"]}; b=sec["bmode"]["geometry"]
 B=np.asarray(g["data/2d_brightness_mode"]).astype(float); tb=np.asarray(g["timestamps/2d_brightness_mode"]); q=np.asarray(g["timestamps/ecg_qrs_trigger_times"])
 D=np.load(data+"/volumes.npz"); meta=json.load(open(data+"/meta.json")); V=D["vol"].astype(float); M=D["mask"]; T,X,Y,Z=V.shape; sp=meta["spacing_mm"]
-t3=np.asarray(g3["timestamps/3d_brightness_mode"])[meta["frames"]]; q3=np.asarray(g3["timestamps/ecg_qrs_trigger_times"]); h=np.abs(q3-t3[0]).argmin()
-ph3=(t3-q3[h])/(q3[h+1]-q3[h])
+if meta.get("phase"): ph3=np.array(meta["phase"])          # chamber_to_volumes.py
+else:
+    t3=np.asarray(g3["timestamps/3d_brightness_mode"])[meta["frames"]]; q3=np.asarray(g3["timestamps/ecg_qrs_trigger_times"]); h=np.abs(q3-t3[0]).argmin()
+    ph3=(t3-q3[h])/(q3[h+1]-q3[h])
 st=2.0; u,v=np.meshgrid(np.arange(-70,71,st),np.arange(15,130,st)); r=np.hypot(u,v); th=np.arctan2(u,v)
 def two(I):
     n,m=I.shape; i=(r/1000-b["depth_start_m"])/(b["depth_end_m"]-b["depth_start_m"])*(n-1); j=(th+b["width_rad"]/2)/b["width_rad"]*(m-1); return map_coordinates(I,[i,j],order=1,cval=np.nan)
