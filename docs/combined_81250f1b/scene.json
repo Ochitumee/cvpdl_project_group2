@@ -1,0 +1,92 @@
+{
+ "chambers": [
+  {
+   "name": "Right ventricle",
+   "note": "pumps to the lungs",
+   "data": "data/mp/81250f1b_rv",
+   "model": "output/4d_81250f1b_rv",
+   "color": [
+    0.55,
+    0.66,
+    0.95
+   ],
+   "label": [
+    -66,
+    62
+   ],
+   "to_ref": "output/81250f1b/rv_to_lv.json"
+  },
+  {
+   "name": "Left ventricle",
+   "note": "pumps to the body",
+   "data": "data/mp/81250f1b_lv",
+   "model": "output/4d_81250f1b_lv",
+   "color": [
+    0.93,
+    0.62,
+    0.55
+   ],
+   "label": [
+    62,
+    62
+   ]
+  },
+  {
+   "name": "Left atrium",
+   "note": "fills the left ventricle",
+   "data": "data/mp/81250f1b_la",
+   "model": "output/4d_81250f1b_la",
+   "color": [
+    0.45,
+    0.85,
+    0.68
+   ],
+   "label": [
+    66,
+    -56
+   ],
+   "sub": "by hand, not tested"
+  },
+  {
+   "name": "Right atrium",
+   "note": "fills the right ventricle",
+   "sub": "by hand, not tested",
+   "data": "data/mp/81250f1b_ra",
+   "model": "output/4d_81250f1b_ra",
+   "color": [
+    0.95,
+    0.8,
+    0.38
+   ],
+   "label": [
+    -61,
+    -58
+   ],
+   "to_ref": "output/81250f1b/rv_to_lv.json"
+  }
+ ],
+ "flows": [
+  {
+   "title": "Right side",
+   "doppler": "output/81250f1b/doppler_112416f9.npz",
+   "pose": "output/al_81250f1b/112416f9_lv/align.json",
+   "in": 1,
+   "show": [
+    0,
+    3
+   ]
+  },
+  {
+   "title": "Left side",
+   "doppler": "output/81250f1b/doppler_6a32c355.npz",
+   "pose": "output/al_81250f1b/6a32c355_lv/align.json",
+   "in": 1,
+   "show": [
+    1,
+    2
+   ]
+  }
+ ],
+ "title": "Second patient: four beating heart chambers + measured blood flow",
+ "volume_axis_ml": 80
+}

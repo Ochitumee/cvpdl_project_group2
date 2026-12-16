@@ -73,7 +73,7 @@ def draw(p, yaw):
         ax = fig.add_axes([.80, .765 - .205 * n, .18, .135], facecolor=BG)
         if c["ref"] is not None: ax.plot(c["ph"], c["ref"], "--", color=REF, lw=1.8, label="Scanner software")
         ax.plot(c["ph"], c["ml"], color=c["color"], lw=2.6, label="Ours"); ax.plot(c["ph"][k], c["ml"][k], "o", ms=11, color=c["color"])
-        ax.set_ylim(0, 130); ax.set_xlim(0, 1); ax.set_title(f"{c['name']}: {c['ml'][k]:.0f} ml" + (" (by hand)" if c["ref"] is None else ""), fontsize=13); ax.spines[["top", "right"]].set_visible(False); ax.spines[["left", "bottom"]].set_color(REF); ax.set_xticks([0, .5, 1], ["", "", ""] if n < len(S["chambers"]) - 1 else ["0", "one heartbeat", "1"])
+        ax.set_ylim(0, S.get("volume_axis_ml", 130)); ax.set_xlim(0, 1); ax.set_title(f"{c['name']}: {c['ml'][k]:.0f} ml" + (" (by hand)" if c["ref"] is None else ""), fontsize=13); ax.spines[["top", "right"]].set_visible(False); ax.spines[["left", "bottom"]].set_color(REF); ax.set_xticks([0, .5, 1], ["", "", ""] if n < len(S["chambers"]) - 1 else ["0", "one heartbeat", "1"])
         if n == 0: ax.legend(frameon=False, fontsize=9.5, loc="lower left", ncol=2, columnspacing=1)
     cax = fig.add_axes([.40, .105, .19, .016]); cb = fig.colorbar(plt.cm.ScalarMappable(norm, FLOW), cax=cax, orientation="horizontal"); cb.set_label("blood moving away from probe   |   toward probe   (m/s)", fontsize=11); cb.outline.set_visible(False)
     lv = S["chambers"][1]; sq = K[1] < lv["ml"].argmin(); fig.text(.89, .045, "Ventricles squeeze" if sq else "Ventricles fill", ha="center", fontsize=15, fontweight="bold", color="#6fb4ff" if sq else "#ff8a5c")

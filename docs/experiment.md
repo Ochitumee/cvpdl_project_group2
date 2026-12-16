@@ -386,9 +386,27 @@ Per patient: [test_baseline_results.csv](test_baseline_results.csv), [test_overl
 - **Why the right ventricle failed first:** the timing was good (4.7% phase error, straight line 7.9%), but blending two shapes that also slide loses volume halfway. `--match_volume` keeps the blended shape and sets its volume from the timing. **This fix was found on this patient, so 6.0% is not an unbiased result.** It does not help the left ventricle (6.4% -> 8.5%), whose timing was tuned with plain blending, so it stays off there.
 - **One space:** `tools/align_volumes.py` (image correlation at 4 ECG phases). Right to left ventricle recording 0.84 (next different position 0.40), atrium to left ventricle 0.83. Chamber overlap 0 ml and 0.8 ml. Placing the right ventricle through Doppler clip `6371b8bb` instead differs by 4.4 mm on average.
 - **Flow:** right side `6371b8bb` (0.69 with the right ventricle recording), left side `d210ffb7` (0.78). Measured velocity along the beam, flat slices, aliasing not corrected.
-- **Right atrium added** (`tools/right_atrium.py`): no reference mesh exists for it. Traced by eye (by Claude, not a medical expert) at two moments: two full outlines in aligned 2D clips (`6371b8bb`, `c36b0784`) and side walls in six planes of the right ventricle's 3D recording, which cuts off the bottom. Fitted surface is 1.1-1.2 mm from the traced outlines on average; 29 ml smallest, 57 ml fullest;  Timing is not assumed: it is the relative volume of the shape moved by the motion field learned on the right ventricle's recording. **No accuracy can be given.** Only its timing correlates (0.81) with the left atrium's reference curve.
+- **Right atrium added** (`tools/trace_atrium.py`): no reference mesh exists for it. Traced by eye (by Claude, not a medical expert) at two moments: two full outlines in aligned 2D clips (`6371b8bb`, `c36b0784`) and side walls in six planes of the right ventricle's 3D recording, which cuts off the bottom. Fitted surface is 1.1-1.2 mm from the traced outlines on average; 29 ml smallest, 57 ml fullest;  Timing is not assumed: it is the relative volume of the shape moved by the motion field learned on the right ventricle's recording. **No accuracy can be given.** Only its timing correlates (0.81) with the left atrium's reference curve.
 - **Overlap corrected:** the first version let the right atrium reach up to 6.4 ml into our right ventricle late in filling (the first check used only 5 phases and the dataset's ventricle, and missed it). Its roof is now cut at the valve plane, taken from our ventricle's floor in every frame, which lowers the atrium's volume by up to 7 ml late in filling. The left atrium overlapped its ventricle by up to 1.2 ml after alignment; only its displayed copy is trimmed (`tools/yield_mesh.py`), scores are unchanged. `tools/check_overlap.py` now gives at most 0.1 ml for every pair at 48 moments of the beat.
 - Video: `tools/render_heart.py` -> `output/2158f461/four_chambers_flow.mp4`. Poses, scene and curves: `docs/combined_2158f461/`.
+
+### Exp 12: the same pipeline on two more patients
+- **Why:** Exp 11 was one patient, and the right ventricle fix (`--match_volume`) was found on that same patient. Two of the other three patients with a right ventricle mesh were added: `exam_81250f1b524d56bb` and `exam_83b08aafc238b186`. The third (`9ddef111`) was skipped before any scoring, because its right ventricle mesh has only 8 frames. Neither patient was used before.
+- **Settings:** unchanged from Exp 11, decided before scoring. Both right ventricle versions are reported.
+
+| Error, % of volume change (non-outlined frames) | 2158f461 (Exp 11) | 81250f1b | 83b08aaf | Mean of the two new |
+|---|---|---|---|---|
+| Right ventricle, plain: ours / line | 16.2 / 15.6 | 12.1 / 5.9 | 16.1 / 13.6 | 14.1 / 9.8 |
+| **Right ventricle, volume matching: ours / line** | 6.0 / 8.7 | **5.5 / 7.2** | **9.2 / 8.0** | **7.4 / 7.6** |
+| Left ventricle: ours / line | 6.4 / 12.3 | 6.8 / 4.4 | 5.2 / 9.0 | 6.0 / 6.7 |
+
+- Dice (ours / line): right ventricle with matching 0.899 / 0.890 and 0.915 / 0.912; left ventricle 0.925 / 0.929 and 0.965 / 0.956.
+- **What holds:** volume matching about halved our right ventricle error on both unseen patients, so the fix was not specific to the first patient.
+- **What does not:** against a straight line our timing wins one and loses one for each ventricle. With two patients this is a tie, not evidence that we are better.
+- **Recordings:** strips (2, 2 and 4 heartbeats) join best in stored order (neighbour correlation 0.89-0.93, wrong orders 0.63 or less). Right to left ventricle alignment 0.83 and 0.78; `83b08aaf` needed `align_volumes.py --wide`, because the probe had moved about 3 cm.
+- **Flow clips:** `81250f1b`: `112416f9` (right, 0.76) and `6a32c355` (left, 0.73). `83b08aaf`: `42f87ec6` (right, 0.80) and `3f1026ec` (left, 0.83).
+- **Atria:** all four traced by eye (by Claude, not a medical expert) in 2-3 aligned clips plus 3D planes, built with `tools/trace_atrium.py`. No reference, so **no accuracy can be given**. Smallest / fullest: `81250f1b` left 7 / 14 ml, right 5 / 12 ml; `83b08aaf` left 32 / 47 ml, right 30 / 52 ml. The left atrium of `81250f1b` is thin and seen from few sides, so it uses the convex hull of the outlines and is the least certain.
+- Overlap between any two chambers: 0.0 ml at 48 moments, both patients. Files: `docs/combined_81250f1b/`, `docs/combined_83b08aaf/`. Videos: `output/<id>/four_chambers_flow.mp4`.
 
 ## 5. Next experiments (planned)
 - [x] **Sparse-view study** (Exp 4).
