@@ -29,7 +29,7 @@ for c in S["chambers"]:
     for k in range(len(o) - 1):
         v, f = B["points"][o[k][0]:o[k + 1][0]].astype(float), B["faces"][o[k][1]:o[k + 1][1]]
         c["mesh"].append((((smooth(v, f) - c["off"]) * c["sp"]) @ c["R"].T + c["t"], f)); c["mask"].append(mesh_mask(v, f, tuple(c["shape"])).astype(np.float32))
-    r = list(csv.DictReader(open(c["model"] + "/beat.csv"))); c["ml"], c["ref"] = (np.array([float(x[k]) for x in r]) for k in ("ours_ml", "ref_ml"))
+    r = list(csv.DictReader(open(c["model"] + "/beat.csv"))); c["ml"], c["ref"] = (np.array([float(x[k]) for x in r]) if k in r[0] else None for k in ("ours_ml", "ref_ml"))
 near = lambda g, p: int(np.abs(g - p).argmin())
 uu, vv = np.meshgrid(np.arange(-75, 76, .75), np.arange(0, 165, .75)); polar = lambda g, x: (x - g[0]) / (g[-1] - g[0]) * (len(g) - 1)
 for w in S["flows"]:
@@ -50,7 +50,7 @@ lo, hi = max(c["ph"][0] for c in S["chambers"]), min(c["ph"][-1] for c in S["cha
 def draw(p, yaw):
     f = np.array([np.sin(yaw), 0, np.cos(yaw)]) * np.cos(.15) - down * np.sin(.15); rt = np.cross(-down, f); rt /= np.linalg.norm(rt); up = np.cross(f, rt); pr = lambda x: np.stack([(x - center) @ rt, (x - center) @ up], -1)
     light = f * .7 + up * .6 + rt * .3; light /= np.linalg.norm(light); fig = plt.figure(figsize=(16, 9), dpi=80, facecolor=BG)
-    fig.text(.015, .95, "One patient: three beating heart chambers + measured blood flow", fontsize=21, fontweight="bold"); K = [near(c["ph"], p) for c in S["chambers"]]
+    fig.text(.015, .95, S["title"], fontsize=21, fontweight="bold"); K = [near(c["ph"], p) for c in S["chambers"]]
     ax3 = fig.add_axes([.235, .09, .52, .84], facecolor=BG); ax3.axis("off"); draws = []
     for n, (c, k) in enumerate(zip(S["chambers"], K)):
         v, fc = c["mesh"][k]; tri = v[fc]; N = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
@@ -68,10 +68,12 @@ def draw(p, yaw):
             if (w["cut"][s][K[s]] > .5).any(): ax.contour(uu, vv, w["cut"][s][K[s]], [.5], colors=[S["chambers"][s]["color"]], linewidths=2)
     ax3.set_xlim(-88, 88); ax3.set_ylim(-84, 76); ax3.set_aspect("equal")
     for n, (c, k) in enumerate(zip(S["chambers"], K)):
-        m = pr(c["mesh"][k][0].mean(0)[None])[0]; x, y = ((-64, 60), (62, 60), (64, -52))[n]
-        ax3.annotate(f"{c['name']}\n({c['note']})", m + (np.array([x, y]) - m) * .25, (x, y), color=np.clip(np.array(c["color"]) * 1.12, 0, 1), fontsize=13, ha="center", va="center", fontweight="bold", arrowprops=dict(arrowstyle="-", color=c["color"], lw=1.2), zorder=9)
-        ax = fig.add_axes([.80, .68 - .275 * n, .18, .185], facecolor=BG); ax.plot(c["ph"], c["ref"], "--", color=REF, lw=1.8, label="Scanner software"); ax.plot(c["ph"], c["ml"], color=c["color"], lw=2.6, label="Ours"); ax.plot(c["ph"][k], c["ml"][k], "o", ms=11, color=c["color"])
-        ax.set_ylim(0, 130); ax.set_xlim(0, 1); ax.set_title(f"{c['name']}: {c['ml'][k]:.0f} ml", fontsize=13); ax.spines[["top", "right"]].set_visible(False); ax.spines[["left", "bottom"]].set_color(REF); ax.set_xticks([0, .5, 1], ["", "", ""] if n < 2 else ["0", "one heartbeat", "1"])
+        m = pr(c["mesh"][k][0].mean(0)[None])[0]; x, y = c["label"]
+        ax3.annotate(f"{c['name']}\n({c['note']})" + (f"\n{c['sub']}" if "sub" in c else ""), m + (np.array([x, y]) - m) * .25, (x, y), color=np.clip(np.array(c["color"]) * 1.12, 0, 1), fontsize=13, ha="center", va="center", fontweight="bold", arrowprops=dict(arrowstyle="-", color=c["color"], lw=1.2), zorder=9)
+        ax = fig.add_axes([.80, .765 - .205 * n, .18, .135], facecolor=BG)
+        if c["ref"] is not None: ax.plot(c["ph"], c["ref"], "--", color=REF, lw=1.8, label="Scanner software")
+        ax.plot(c["ph"], c["ml"], color=c["color"], lw=2.6, label="Ours"); ax.plot(c["ph"][k], c["ml"][k], "o", ms=11, color=c["color"])
+        ax.set_ylim(0, 130); ax.set_xlim(0, 1); ax.set_title(f"{c['name']}: {c['ml'][k]:.0f} ml" + (" (by hand)" if c["ref"] is None else ""), fontsize=13); ax.spines[["top", "right"]].set_visible(False); ax.spines[["left", "bottom"]].set_color(REF); ax.set_xticks([0, .5, 1], ["", "", ""] if n < len(S["chambers"]) - 1 else ["0", "one heartbeat", "1"])
         if n == 0: ax.legend(frameon=False, fontsize=9.5, loc="lower left", ncol=2, columnspacing=1)
     cax = fig.add_axes([.40, .105, .19, .016]); cb = fig.colorbar(plt.cm.ScalarMappable(norm, FLOW), cax=cax, orientation="horizontal"); cb.set_label("blood moving away from probe   |   toward probe   (m/s)", fontsize=11); cb.outline.set_visible(False)
     lv = S["chambers"][1]; sq = K[1] < lv["ml"].argmin(); fig.text(.89, .045, "Ventricles squeeze" if sq else "Ventricles fill", ha="center", fontsize=15, fontweight="bold", color="#6fb4ff" if sq else "#ff8a5c")
