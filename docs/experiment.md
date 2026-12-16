@@ -327,6 +327,29 @@ Volume error 2.5 ml (straight line 4.7), EF 54.1% (reference 54.0%, from the out
 
 ---
 
+### Exp 9: Do we need Gaussians for the timing? Standard motion tracking on the same patients
+**Question:** would ordinary image registration, without Gaussians, give the same heartbeat timing?
+
+**Setup:** each moment's 36 slices are interpolated into a volume, and a coarse control grid is fitted to match it to the outlined moment (`tools/track_register.py`). Same slices, outlines, scoring and typical heartbeat as ours. 9 tracker settings (ours had 5) and the same timing family were tuned on the 12 tuning patients, then locked in `locked_baseline.json` before any test patient was run. Our settings were not touched. The tracker is our own version of the standard idea, not the code of another paper.
+
+| Method, 21 test patients | Mean error (% of stroke volume) | 95% CI |
+|---|---|---|
+| **Ours (Gaussians + typical heartbeat)** | **3.95** | 3.27-4.75 |
+| Standard tracking + typical heartbeat | 4.38 | 3.60-5.22 |
+| Ours, motion only | 5.44 | 4.28-7.00 |
+| Standard tracking, motion only | 5.87 | 4.65-7.38 |
+
+- **No clear winner:** ours is 0.43 points lower [-0.02, +0.92], better in 11 of 21 patients, p = 0.20. This does not prove that the two are equal either.
+- On the tuning patients they were also close: 3.93 vs 4.20 (leave-one-out) with the typical heartbeat, but 5.25 vs **4.65** with motion only, where standard tracking was better.
+- Standard tracking with the typical heartbeat also beats the typical heartbeat alone (17 of 21, p = 0.005), so the combination helps both methods.
+- Standard tracking is faster: 23-47 s per patient, with two patients running at once.
+
+**What we can claim:** one Gaussian model both draws new ultrasound slices and follows the beat, with timing error close to a standard tracker. **What we cannot claim:** that Gaussians track the heart better.
+
+Per patient: [test_baseline_results.csv](test_baseline_results.csv). **Reproduce:** `tools/track_register.py --group tune --configs ...` (the 9 settings are listed in `tools/tune_baseline.py`) -> `tools/tune_baseline.py` -> `tools/track_register.py --group test --configs locked` -> `tools/score_baseline.py`.
+
+---
+
 ## 5. Next experiments (planned)
 - [x] **Sparse-view study** (Exp 4).
 - [x] **Baseline for sparse views:** angular blend + nearest view (Exp 4).

@@ -1,0 +1,12 @@
+{
+ "locked_at": "2026-12-16T16:03:28",
+ "config": "r7:spacing=7,steps=60",
+ "tag": "r7",
+ "timing": {
+  "w": 1.0,
+  "gamma_in": 0.9,
+  "gamma_out": 1.15,
+  "mix": 0.5
+ },
+ "plan": "Run once on the 21 test patients. Main comparison: our locked method vs this tracker with its own tuned timing and the same typical heartbeat (docs/locked_settings.json), mean error in % of stroke volume on frames that were not outlined, paired Wilcoxon (two-sided). Also report both without the typical heartbeat (mix 0). Report whatever comes out."
+}

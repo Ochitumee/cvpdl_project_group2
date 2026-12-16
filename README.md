@@ -7,7 +7,7 @@ NTU Computer Vision Practice with Deep Learning, final project.
 **Goal:** rebuild the heart in 3D, and in 4D while it beats, from sparse 2D ultrasound slices.
 
 - **4D (main result):** BIGUS extended to a full heartbeat with temporal warm start and a learned 3D motion field, giving a beating left ventricle and its blood-volume curve. Data: EchoXFlow. **[Videos of different heart types](docs/videos/README.md)**, details in [Exp 6-8](docs/experiment.md).
-- **Tested on 21 unseen patients** with settings locked beforehand: outlining only two moments of the beat, the volume error on all other frames is **4.0%** of the blood pumped per beat, against 6.3% for a typical heartbeat curve and 7.4% for a straight line.
+- **Tested on 21 unseen patients** with settings locked beforehand: outlining only two moments of the beat, the volume error on all other frames is **4.0%** of the blood pumped per beat, against 6.3% for a typical heartbeat curve and 7.4% for a straight line. A standard motion tracker without Gaussians reaches 4.4%; the difference from ours is not significant (p = 0.20).
 
   ![test result](docs/figures/4d_test_errors.png)
 - **3D:** sparse-view 3D reconstruction of the mitral valve from 2D ultrasound slices with 3D Gaussian Splatting. The base paper is **BIGUS** (MICCAI 2026); the data is 3D TEE from the **MVAA** MICCAI 2026 challenge (Task 2).
