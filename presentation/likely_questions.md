@@ -10,10 +10,16 @@ We found no published work that uses moving Gaussians on heart ultrasound, but a
 They build the shape from outlines of standard 2D views. We model the ultrasound image itself, so we can also show new slices. But their outlines are automatic, and they tested on patients with heart disease and against CT scans. We did not.
 
 **Why don't you compare your numbers with those papers?**
-The data, tasks and measures are different, so the numbers would mislead. A fair comparison runs both methods on the same patients. We did that with a standard motion tracker (next question).
+We show the published scores on one slide for context, but the data, tasks and measures are different, so they are not a ranking. A fair comparison runs both methods on the same patients. We did that with a standard motion tracker (next question).
 
 **Do you need Gaussians at all? Would normal motion tracking work?**
 For the timing, we cannot show that Gaussians are better. We built a standard tracker with the same images, outlines and typical heartbeat. On the 21 test patients it has 4.4% error and we have 4.0%. We are better in only 11 of 21 patients, and the difference is not significant (p = 0.20). What the Gaussians add is one model that follows the motion and also draws new ultrasound slices. The standard tracker is our own version, not the code of another paper.
+
+**Your shape overlap (95.2%) is higher than Echo4DMesh and FeEcho4D. Are you better?**
+No, we cannot say that. We are given two correct outlines and they are not. A straight line between the same two outlines already gets 94.5%.
+
+**BIGUS reports 67 dB. Why do you only get about 34?**
+That is their fetal brain data. On their two harder datasets BIGUS reports 34.4 and 34.7 dB, close to ours. The data and the number of slices differ, so it is not a direct comparison.
 
 **Is the standard tracker faster?**
 Yes. It took under a minute per patient on our laptop. Ours takes about 5 to 8 minutes, because it also builds the image model.

@@ -346,9 +346,30 @@ Volume error 2.5 ml (straight line 4.7), EF 54.1% (reference 54.0%, from the out
 
 **What we can claim:** one Gaussian model both draws new ultrasound slices and follows the beat, with timing error close to a standard tracker. **What we cannot claim:** that Gaussians track the heart better.
 
-Per patient: [test_baseline_results.csv](test_baseline_results.csv). **Reproduce:** `tools/track_register.py --group tune --configs ...` (the 9 settings are listed in `tools/tune_baseline.py`) -> `tools/tune_baseline.py` -> `tools/track_register.py --group test --configs locked` -> `tools/score_baseline.py`.
+**Shape overlap** (3D Dice with the reference, frames that were not outlined, 21 test patients, `tools/score_overlap.py`, computed afterwards as a description, no tuning): ours 95.2% (91.7-96.7), standard tracking 95.1%, straight line 94.5%. **Most of this score comes from the two given outlines**, so it must not be ranked against papers that find the outline automatically.
+
+**Published scores, for context only** (different data and tasks, not a ranking)
+
+| Paper | Data | Score |
+|---|---|---|
+| BIGUS | fetal brain / BITE / forearm (TUS) | PSNR 67.26 / 34.7 / 34.40, SSIM 1.000 / 0.965 / 0.917 |
+| UltraVoxelGS | real scans (their Dataset A) | PSNR 24.29, SSIM 0.833 |
+| Ours (Exp 7, mean of 3 patients) | beating heart, 36 of 180 slices used | PSNR 33.65, SSIM 0.964 |
+| Dyna3DGR | cardiac MRI (ACDC), left ventricle | Dice 97.10% |
+| Echo4DMesh | simulated ultrasound from MRI | 4D Dice 94.43% |
+| FeEcho4D | unborn hearts, 2D outlines per slice | Dice 89.3% |
+
+Per patient: [test_baseline_results.csv](test_baseline_results.csv), [test_overlap_results.csv](test_overlap_results.csv). **Reproduce:** `tools/track_register.py --group tune --configs ...` (the 9 settings are listed in `tools/tune_baseline.py`) -> `tools/tune_baseline.py` -> `tools/track_register.py --group test --configs locked` -> `tools/score_baseline.py`.
 
 ---
+
+### Exp 10: combined video, beating chamber + measured blood flow (one patient)
+- **Patient:** EchoXFlow `exam_de507c6c3fd135ab` (not used in tuning or testing). 3D recording `f8597d5e`, color Doppler `9448c103`.
+- **Our chamber here:** volume error on the non-outlined frames 7.4% of stroke volume (straight line 8.7%), mean Dice 0.934 (straight line 0.942). Weaker than the 21-patient test average (3.95%), so this is an example, not a result.
+- **Placing the 2D Doppler in 3D** (`tools/align_doppler.py`): best-matching plane by image correlation over all heartbeat phases, timing by ECG. No outlines used. Scores: `9448c103` 0.77 (next different position 0.59), `bfff8498` 0.74, `dd5592f6` 0.66. For `bfff8498`, positions about 8 degrees apart score almost the same (0.72), so its angle is less certain.
+- **Flow shown:** the scanner's measured velocity along the beam, one flat slice, aliasing not corrected. Not the US-FlowGS model output yet. Colors are hidden outside the ventricle, the atrium and a hand-drawn outflow region.
+- **Rough left atrium** (`tools/rough_atrium.py`): the 3D recording does not cover the whole atrium, so it was traced (by Claude, not a medical expert) in three aligned 2D views at two moments and joined into a smooth surface: 21 ml smallest, 47 ml fullest. No reference exists, so accuracy is unknown. Assumption: it fills exactly as the ventricle empties. The Gaussian model is not used for it.
+- Outlines and poses: `docs/combined_de507c6c/`. Video: `tools/render_flow_chamber.py` -> `output/4d_de507c6c/flow_in_chamber.mp4`.
 
 ## 5. Next experiments (planned)
 - [x] **Sparse-view study** (Exp 4).

@@ -18,7 +18,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
-from scipy.sparse import coo_matrix
 from scipy.ndimage import distance_transform_edt as edt, map_coordinates
 
 from arguments import GeneralParams
@@ -26,20 +25,10 @@ from utils.gaussian_model import GaussianModel
 from utils.renderer import Renderer
 from utils.slice import Slice
 from mesh_tools import mesh_mask
+from render_mesh import smooth
 from tee_to_bigus import plane_poses, sample
 
 BG, FG, OURS, REF = "#101418", "#e8eaed", "#ff6b5e", "#9aa5b1"
-
-
-def smooth(v, f, n=12):
-    """Taubin smoothing: removes voxel ridges without shrinking. Display only, not used for numbers."""
-    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]])
-    A = coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(len(v),) * 2).tocsr()
-    deg = np.asarray(A.sum(1)).clip(1)
-    for _ in range(n):
-        for lam in (.6, -.63):
-            v = v + lam * (A @ v / deg - v)
-    return v
 
 
 def main():
